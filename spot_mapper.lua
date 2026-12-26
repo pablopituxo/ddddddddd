@@ -1,4 +1,4 @@
--- Sovereigns Spot Mapper 1.6 | UNDERNET + Auto Seal combat retreat
+-- Sovereigns Spot Mapper 1.7 | UNDERNET + Auto Seal combat retreat
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local EXPECTED_REGIONS={
  AGUMON={SILENTFOREST=true,SILVERLAKE=true},
@@ -450,7 +450,7 @@ local legacyHints={}
 local RESUME_FILE="Sovereigns_SpotMapper_Resume.txt"
 local coverageVisited={}
 -- Completed underground checkpoints from the submitted log; no repeated entry into combat traps.
-local undergroundDone={["THE MAW"]=true,["CACHE LAKE"]=true}
+local undergroundDone={["THE MAW"]=true,["CACHE LAKE"]=true,["NULL HOLLOW"]=true,["THE FURNACE"]=true}
 local undergroundRoute={"THE MAW","CACHE LAKE","NULL HOLLOW","THE FURNACE","THE WEB"}
 local initialFound=0
 local snapshots=0
@@ -1369,7 +1369,7 @@ local function scanWorld(w)
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.6 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.7 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
@@ -1413,8 +1413,8 @@ start.Activated:Connect(function()
    burst("Buscando somente especies faltantes",4)
    local w=world(pos())
    if w=="DG" then note("Saia da dungeon para mapear os mundos.");return end
-   if w=="VERDANDI" then scanWorld("VERDANDI");scanWorld("BASE")
-   else scanWorld("BASE");scanWorld("VERDANDI") end
+   -- Resume at THE WEB before returning to outstanding first-world species.
+   scanWorld("VERDANDI");scanWorld("BASE")
   end)
   stopWalk();running=false;stopCombatMonitor();busy=false;start.Text="INICIAR SCAN"
   if not ok and tostring(err)~="SCAN_CANCELADO" then note(err) end
