@@ -1,4 +1,4 @@
--- Sovereigns Spot Mapper 1.3 | standalone, Auto Seal combat retreat
+-- Sovereigns Spot Mapper 1.4 | UNDERNET + Auto Seal combat retreat
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local EXPECTED_REGIONS={
  AGUMON={SILENTFOREST=true,SILVERLAKE=true},
@@ -258,7 +258,12 @@ SPOT | MEGIDRAMONX | VERDANDISERVER | -15070.95 | 52.95 | -785.18 | 1 | 0.00 | S
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15078.26 | 35.58 | -717.79 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15121.94 | 40.88 | -800.99 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15142.54 | 19.61 | -774.67 | 1 | 0.00 | PISO_OK | SEAL
+SPOT | METALGREYMON | SKYREACHHIGHLANDS | -1070.02 | 94.66 | -3384.59 | 7 | 34.03 | SEM_PISO | SEAL
 SPOT | OPHANIMON | VERDANDISERVER | -15814.95 | 151.54 | -628.22 | 5 | 24.45 | SEM_PISO | SEAL
+SPOT | PAILDRAMON | EMBERPEAKS | 1965.20 | 95.66 | -2696.02 | 7 | 35.14 | SEM_PISO | SEAL
+SPOT | PAILDRAMON | EMBERPEAKS | 2179.17 | 128.81 | -3230.37 | 2 | 8.94 | SEM_PISO | SEAL
+SPOT | PAILDRAMON | EMBERPEAKS | 2195.62 | 128.29 | -3141.43 | 5 | 33.99 | SEM_PISO | SEAL
+SPOT | PAILDRAMON | EMBERPEAKS | 2256.88 | 129.14 | -3179.25 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | PORCUPAMON | VERDANDISERVER | -16375.93 | 13.73 | 182.75 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | PORCUPAMON | VERDANDISERVER | -16387.53 | 6.00 | 134.70 | 1 | 0.00 | PISO_OK | SEAL
 SPOT | PORCUPAMON | VERDANDISERVER | -16446.19 | 10.14 | 118.92 | 2 | 18.92 | SEM_PISO | SEAL
@@ -360,7 +365,7 @@ local VIM
 pcall(function() VIM=game:GetService("VirtualInputManager") end)
 local expected={}
 for _,k in ipairs(EXPECTED) do expected[k]=true end
-local aliases={SPROUTMEADOWS="SILVERLAKE",WHISPERWOOD="SILENTFOREST",VERDANDI="VERDANDISERVER"}
+local aliases={SPROUTMEADOWS="SILVERLAKE",WHISPERWOOD="SILENTFOREST",VERDANDI="VERDANDISERVER",UNDERNET="VERDANDIDEPTHS",THEUNDERNET="VERDANDIDEPTHS"}
 local towns={
  {"VILLAGE OF BEGINNING","SILVERLAKE"},{"MOONHOWL HAMLET","SILENTFOREST"},
  {"LUNARIA LANDING","MIRRORLAKE"},{"PETALFALL VILLAGE","SAKURAVALE"},
@@ -947,8 +952,15 @@ local function rowGo(m,title)
  for _,row in ipairs(list:GetChildren()) do
   for _,v in ipairs(row:GetDescendants()) do
    if (v:IsA("TextLabel") or v:IsA("TextButton")) and norm(v.Text)==norm(title) and vis(v) then
+    for _,detail in ipairs(row:GetDescendants()) do
+     if (detail:IsA("TextLabel") or detail:IsA("TextButton")) and vis(detail)
+       and norm(detail.Text):find("TOUCHITSWAYPOINTONCETOUNLOCK",1,true) then return nil,"WAYPOINT BLOQUEADO" end
+    end
     local b=row:FindFirstChild("Go",true) or findButton(row,"GO")
-    if b and b:IsA("GuiButton") and vis(b) then return b end
+    if b and b:IsA("GuiButton") and vis(b) then
+     if not b.Active then return nil,"WAYPOINT BLOQUEADO" end
+     return b
+    end
    end
   end
  end
@@ -970,12 +982,19 @@ local function go(tab,title)
   requireClear()
   local m=openMap()
   if not m then return false,"mapa nao abriu" end
-  local b=rowGo(m,title)
-  if not b then
+  local b,why=rowGo(m,title)
+  if not b and not why then
    local t=findButton(m,tab)
-   if t then click(t,method);b=waitFor(function() return rowGo(mapReady(),title) end,3) end
+   if t then
+    click(t,method)
+    local row=waitFor(function()
+     local button,reason=rowGo(mapReady(),title)
+     if button or reason then return {button=button,reason=reason} end
+    end,3)
+    b,why=row and row.button,row and row.reason
+   end
   end
-  if not b then closeMap();return false,"GO nao encontrado" end
+  if not b then closeMap();return false,why or "GO nao encontrado" end
   while os.clock()-lastGo<4.5 do check();task.wait(.15) end
   if not combatClear() then
    interruptions=interruptions+1
@@ -989,7 +1008,7 @@ local function go(tab,title)
    local blocked=false
    local arrived=waitFor(function()
     local p=pos()
-    if p and world(p)==world(before) and flatDist(p,before)>45 then return true end
+    if p and world(p)==world(before) and (flatDist(p,before)>45 or (tab=="UNDERNET" and math.abs(p.Y-before.Y)>45)) then return true end
     if combatFlag() then blocked=true;return true end
    end,5)
    closeMap()
@@ -1184,7 +1203,7 @@ retreat=function()
    local p=pos();if not p then return false end
    local nearest={}
    for _,i in ipairs(scanMobs()) do
-    if i.world==world(p) and (flat(i.p-p)).Magnitude<160 then nearest[#nearest+1]=i.p end
+    if i.world==world(p) and (world(p)~="VERDANDI" or math.abs(i.p.Y-p.Y)<75) and (flat(i.p-p)).Magnitude<160 then nearest[#nearest+1]=i.p end
    end
    local best,score
    for i=1,8 do
@@ -1201,7 +1220,7 @@ retreat=function()
   stopWalk();return false
  end
 explore=function(title,region)
- if not region or not regionNeeded(region) then return end
+ if not region or not (regionNeeded(region) or (region=="VERDANDIDEPTHS" and regionNeeded("VERDANDISERVER"))) then return end
  local origin=pos();if not origin then return end
  for attempt=1,2 do
   check()
@@ -1209,6 +1228,7 @@ explore=function(title,region)
   local best,score
   local function offer(q,special)
    local d=flatDist(p,q)
+   if region=="VERDANDIDEPTHS" and math.abs(q.Y-p.Y)>55 then return end
    if world(q)~=world(p) or d<100 or d>1100 or flatDist(origin,q)>1400 then return end
    for _,v in ipairs(coverageVisited) do if flatDist(v,q)<170 and math.abs(v.Y-q.Y)<35 then return end end
    local value=(special and 1000 or 0)+math.min(d,600)-math.max(d-600,0)*.6
@@ -1283,20 +1303,26 @@ local function scanWorld(w)
    if regionNeeded(v[2]) then visit("TOWNS",v[1],v[2]) end
   end
  else
+  -- The Maw is the actual entrance. UNDERNET is a separate map tab.
+  -- Search there even when the catalog only says Verdandi Server.
   if regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS") then
-   visit("CAMP","ARK CAMP","VERDANDISERVER")
-   -- Additional actual area names recovered from the existing Auto Quest routes.
-   for _,title in ipairs({"THE UNDERNET","THE FURNACE","NULL HOLLOW","KNIGHT'S SUMMIT","THE WEB","GLITCH WASTES","DRIFTING RUINS","CINDER RIFT","SHATTERED SPIRES","BLACKMIRE"}) do
-    if regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS") then visit("AREAS",title,"VERDANDISERVER") end
+   for _,title in ipairs({"THE MAW","ROOT DIRECTORY","CACHE LAKE","NULL HOLLOW","THE FURNACE","THE WEB"}) do
+    if not (regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS")) then break end
+    visit("UNDERNET",title,"VERDANDIDEPTHS")
    end
-   if regionNeeded("VERDANDIDEPTHS") then visit("AREAS","VERDANDI DEPTHS","VERDANDIDEPTHS") end
+  end
+  if regionNeeded("VERDANDISERVER") then
+   visit("CAMP","ARK CAMP","VERDANDISERVER")
+   for _,title in ipairs({"KNIGHT'S SUMMIT","GLITCH WASTES","DRIFTING RUINS","CINDER RIFT","SHATTERED SPIRES","BLACKMIRE"}) do
+    if regionNeeded("VERDANDISERVER") then visit("AREAS",title,"VERDANDISERVER") end
+   end
   end
  end
  return true
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.3 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.4 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
