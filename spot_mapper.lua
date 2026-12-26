@@ -1,4 +1,4 @@
--- Sovereigns Spot Mapper 1.0 | standalone, no combat or forced teleport
+-- Sovereigns Spot Mapper 1.1 | standalone, no combat or forced teleport
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
@@ -101,24 +101,102 @@ local function display(msg)
  local f,n,d=totals()
  label.Text=string.format("%s\n%d/%d seals | %d spots | %d com 4+",msg,f,#EXPECTED,n,d)
 end
--- A cluster count is measured within one snapshot, not accumulated between scans.
-local function record(k,r,p,n)
+-- The F radius is a mapping estimate, not a claim about the game's hitbox.
+-- Every score uses actual simultaneous model positions. Output includes radius
+-- needed to hit all members, so the main bot can validate the safe range.
+local GROUP_RADIUS=45
+local function chooseGroup(points)
+ local best
+ local function consider(x,y,z)
+  local members,n,far,sum,ys={},0,0,0,0
+  for i,p in ipairs(points) do
+   local d2=(p.X-x)^2+(p.Z-z)^2
+   if d2<=GROUP_RADIUS^2 and math.abs(p.Y-y)<=14 then
+    n=n+1;members[i]=true;far=math.max(far,d2);sum=sum+d2;ys=ys+p.Y
+   end
+  end
+  if n>0 and (not best or n>best.n or (n==best.n and (far<best.far-0.01 or (math.abs(far-best.far)<=.01 and sum<best.sum)))) then
+   best={p=Vector3.new(x,ys/n,z),n=n,far=far,sum=sum,members=members}
+  end
+ end
+ -- A minimum enclosing circle is determined by one, two, or three points.
+ -- Restrict pair/triple candidates to local neighbours to keep mobile cost bounded.
+ for _,a in ipairs(points) do
+  consider(a.X,a.Y,a.Z)
+  local near={}
+  for _,b in ipairs(points) do
+   if b~=a and flatDist(a,b)<=GROUP_RADIUS*2 and math.abs(a.Y-b.Y)<=14 then near[#near+1]=b end
+  end
+  table.sort(near,function(b,c)return flatDist(a,b)<flatDist(a,c)end)
+  for i=1,math.min(12,#near) do
+   local b=near[i]
+   consider((a.X+b.X)/2,(a.Y+b.Y)/2,(a.Z+b.Z)/2)
+   for j=i+1,math.min(12,#near) do
+    local c=near[j]
+    local bx,bz=b.X-a.X,b.Z-a.Z
+    local cx,cz=c.X-a.X,c.Z-a.Z
+    local det=2*(bx*cz-bz*cx)
+    if math.abs(det)>.01 then
+     local b2,c2=bx*bx+bz*bz,cx*cx+cz*cz
+     local x=a.X+(cz*b2-bz*c2)/det
+     local z=a.Z+(bx*c2-cx*b2)/det
+     if (x-a.X)^2+(z-a.Z)^2<=GROUP_RADIUS^2 then consider(x,(a.Y+b.Y+c.Y)/3,z) end
+    end
+   end
+  end
+ end
+ return best
+end
+local function splitGroups(points)
+ local out={}
+ while #points>0 do
+  local b=chooseGroup(points)
+  if not b then break end
+  out[#out+1]={p=b.p,n=b.n,radius=math.sqrt(b.far)}
+  local left={}
+  for i,p in ipairs(points) do if not b.members[i] then left[#left+1]=p end end
+  points=left
+ end
+ return out
+end
+local function floorCenter(p,excluded)
+ local ok,hit=pcall(function()
+  local params=RaycastParams.new()
+  params.FilterType=Enum.RaycastFilterType.Exclude
+  params.FilterDescendantsInstances=excluded
+  params.RespectCanCollide=true
+  return workspace:Raycast(p+Vector3.new(0,3,0),Vector3.new(0,-25,0),params)
+ end)
+ if ok and hit and hit.Normal.Y>=.55 and math.abs(hit.Position.Y-p.Y)<=14 then
+  return Vector3.new(p.X,hit.Position.Y,p.Z),true
+ end
+ return p,false
+end
+local function record(k,r,p,n,radius,floor)
  local byRegion=spots[k] or {};spots[k]=byRegion
  local list=byRegion[r] or {};byRegion[r]=list
- local match,dist
- for _,s in ipairs(list) do
-  local d=flatDist(p,s.p)
-  if d<=22 and math.abs(p.Y-s.p.Y)<=14 and (not dist or d<dist) then match,dist=s,d end
+ local best={p=p,n=n,radius=radius,floor=floor}
+ local function better(a,b)
+  return a.n>b.n or (a.n==b.n and ((a.floor and not b.floor) or (a.floor==b.floor and a.radius<b.radius)))
  end
- if match then
-  if n>match.n then match.p=p;match.n=n end
- else list[#list+1]={p=p,n=n} end
+ -- Merge repeated observations of the same neighbourhood without ever
+ -- summing mob counts from different frames or respawn waves.
+ for i=#list,1,-1 do
+  local old=list[i]
+  if flatDist(p,old.p)<=45 and math.abs(p.Y-old.p.Y)<=18 then
+   if better(old,best) then best=old end
+   table.remove(list,i)
+  end
+ end
+ list[#list+1]=best
 end
 local function snapshot()
  check()
  local groups={}
+ local excluded=P.Character and {P.Character} or {}
  for _,folder in ipairs(workspace:GetDescendants()) do
   if folder.Name=="WildDigimon" and (folder:IsA("Folder") or folder:IsA("Model")) then
+   excluded[#excluded+1]=folder
    for _,m in ipairs(folder:GetChildren()) do
     if m:IsA("Model") and tonumber(m:GetAttribute("MobLevel")) and not m:GetAttribute("Dead")
      and not m:GetAttribute("Boss") and not m:GetAttribute("IsBoss") and not m:GetAttribute("WorldBoss") then
@@ -138,15 +216,10 @@ local function snapshot()
   end
  end
  for _,g in pairs(groups) do
-  -- Sort candidates by the number of simultaneously visible enemies in F range.
-  local scored={}
-  for _,p in ipairs(g.points) do
-   local n=0
-   for _,q in ipairs(g.points) do if flatDist(p,q)<=22 and math.abs(p.Y-q.Y)<=14 then n=n+1 end end
-   scored[#scored+1]={p=p,n=n}
+  for _,sp in ipairs(splitGroups(g.points)) do
+   local center,confirmed=floorCenter(sp.p,excluded)
+   record(g.key,g.region,center,sp.n,sp.radius,confirmed)
   end
-  table.sort(scored,function(a,b) return a.n>b.n end)
-  for _,s in ipairs(scored) do record(g.key,g.region,s.p,s.n) end
  end
  snapshots=snapshots+1
 end
@@ -364,12 +437,12 @@ local function scanWorld(w)
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.0 ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | SEAL/EXTRA","COBERTURA=OBSERVADA; grupos vivos em uma amostra, nao garantia de todos os spawns"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.1 ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
    for _,s in ipairs(list) do
-    lines[#lines+1]=string.format("SPOT | %s | %s | %.2f | %.2f | %.2f | %d | %s",k,r,s.p.X,s.p.Y,s.p.Z,s.n,expected[k] and "SEAL" or "EXTRA")
+    lines[#lines+1]=string.format("SPOT | %s | %s | %.2f | %.2f | %.2f | %d | %.2f | %s | %s",k,r,s.p.X,s.p.Y,s.p.Z,s.n,s.radius,s.floor and "PISO_OK" or "SEM_PISO",expected[k] and "SEAL" or "EXTRA")
    end
   end
  end
@@ -383,7 +456,7 @@ local function report()
 end
 local function save()
  local data=report()
- if type(writefile)=="function" then pcall(writefile,"Sovereigns_SpotMapper.txt",data) end
+ if type(writefile)=="function" then pcall(writefile,"Sovereigns_SpotMapper_Centros.txt",data) end
  return data
 end
 copy.Activated:Connect(function()
