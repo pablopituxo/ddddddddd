@@ -1,4 +1,4 @@
--- Sovereigns Spot Mapper 1.5 | UNDERNET + Auto Seal combat retreat
+-- Sovereigns Spot Mapper 1.6 | UNDERNET + Auto Seal combat retreat
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local EXPECTED_REGIONS={
  AGUMON={SILENTFOREST=true,SILVERLAKE=true},
@@ -103,10 +103,16 @@ SPOT | ANTYLAMON | VERDANDISERVER | -15288.34 | 24.14 | 69.77 | 2 | 33.85 | PISO
 SPOT | ANTYLAMON | VERDANDISERVER | -15289.87 | 35.26 | 119.76 | 7 | 43.90 | SEM_PISO | SEAL
 SPOT | ANTYLAMON | VERDANDISERVER | -15348.03 | 24.00 | 93.19 | 2 | 19.37 | PISO_OK | SEAL
 SPOT | ANTYLAMON | VERDANDISERVER | -15355.73 | 24.00 | 147.44 | 1 | 0.00 | PISO_OK | SEAL
+SPOT | ASTAMON | VERDANDISERVER | -15197.03 | 20.68 | 1140.05 | 4 | 41.86 | SEM_PISO | SEAL
+SPOT | ASTAMON | VERDANDISERVER | -15227.65 | 26.70 | 1186.10 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | BAOHUCKMON | SUNSCORCHDESERT | 2508.28 | 12.47 | 2824.87 | 7 | 39.28 | SEM_PISO | SEAL
 SPOT | BAOHUCKMON | SUNSCORCHDESERT | 3383.90 | 103.02 | 2061.92 | 7 | 37.80 | SEM_PISO | SEAL
 SPOT | BARBAMONX | VERDANDIDEPTHS | -17081.89 | -97.66 | -826.82 | 1 | 0.00 | PISO_OK | SEAL
 SPOT | BARBAMONX | VERDANDIDEPTHS | -17094.58 | -100.71 | -881.27 | 5 | 30.85 | PISO_OK | SEAL
+SPOT | BEELZEMONX | VERDANDISERVER | -15156.74 | 31.22 | 1142.66 | 1 | 0.00 | SEM_PISO | SEAL
+SPOT | BEELZEMONX | VERDANDISERVER | -15208.66 | 23.22 | 1134.41 | 2 | 30.94 | SEM_PISO | SEAL
+SPOT | BELPHEMONSLEEPMODE | VERDANDISERVER | -15167.97 | 31.20 | 1164.04 | 2 | 12.80 | SEM_PISO | SEAL
+SPOT | BELPHEMONSLEEPMODE | VERDANDISERVER | -15224.62 | 23.55 | 1152.14 | 4 | 34.41 | SEM_PISO | SEAL
 SPOT | BETAMON | MIRRORLAKE | -469.50 | 17.04 | 1743.60 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | BETAMON | MIRRORLAKE | -484.68 | 16.27 | 1692.62 | 7 | 37.56 | SEM_PISO | SEAL
 SPOT | BETAMON | MIRRORLAKE | -531.20 | 16.47 | 1713.13 | 1 | 0.00 | PISO_OK | SEAL
@@ -115,6 +121,9 @@ SPOT | BETAMON | SILENTFOREST | 377.12 | 52.00 | 2981.44 | 1 | 0.00 | SEM_PISO |
 SPOT | BETAMON | SILENTFOREST | 388.18 | 33.09 | 2965.33 | 3 | 26.14 | SEM_PISO | SEAL
 SPOT | BETAMON | SILVERLAKE | 195.35 | 18.12 | 4439.93 | 3 | 14.28 | SEM_PISO | SEAL
 SPOT | BETAMON | SILVERLAKE | 60.14 | 39.17 | 4347.97 | 3 | 13.36 | SEM_PISO | SEAL
+SPOT | BLACKGARURUMON | SKYREACHHIGHLANDS | -1708.70 | 109.25 | -2824.94 | 7 | 33.04 | PISO_OK | SEAL
+SPOT | BLACKGARURUMON | SKYREACHHIGHLANDS | -1822.07 | 115.02 | -2672.46 | 1 | 0.00 | SEM_PISO | SEAL
+SPOT | BLACKGARURUMON | SKYREACHHIGHLANDS | -1875.93 | 96.45 | -2667.16 | 7 | 39.19 | PISO_OK | SEAL
 SPOT | BLACKGREYMON | SUNSCORCHDESERT | 3397.74 | 21.23 | 1938.83 | 8 | 41.22 | SEM_PISO | SEAL
 SPOT | BLACKGREYMON | SUNSCORCHDESERT | 3697.41 | 39.06 | 1906.51 | 7 | 37.64 | SEM_PISO | SEAL
 SPOT | BLACKMETALGREYMON | EMBERPEAKS | 1228.56 | 44.10 | -4229.76 | 5 | 29.78 | SEM_PISO | SEAL
@@ -140,6 +149,7 @@ SPOT | CYBERDRAMON | VERDANDISERVER | -15134.42 | 24.54 | -1115.96 | 1 | 0.00 | 
 SPOT | CYBERDRAMON | VERDANDISERVER | -15135.31 | 20.68 | -732.19 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | CYBERDRAMON | VERDANDISERVER | -15165.86 | 23.33 | -1155.51 | 4 | 37.49 | PISO_OK | SEAL
 SPOT | CYBERDRAMON | VERDANDISERVER | -15225.01 | 41.59 | -1091.23 | 1 | 0.00 | PISO_OK | SEAL
+SPOT | DEVIDRAMON | VERDANDISERVER | -15201.23 | 22.95 | 1141.93 | 5 | 43.12 | SEM_PISO | SEAL
 SPOT | DYNASMON | VERDANDISERVER | -15814.21 | 150.09 | -620.02 | 5 | 27.67 | SEM_PISO | SEAL
 SPOT | ELECMON | SILENTFOREST | -170.14 | 23.92 | 3081.16 | 3 | 37.34 | SEM_PISO | SEAL
 SPOT | EXVEEMON | EMERALDJUNGLE | 2900.33 | 4.00 | -1110.45 | 7 | 35.59 | PISO_OK | SEAL
@@ -254,10 +264,13 @@ SPOT | MEGAKABUTERIMON | VERDANDISERVER | -16372.17 | 16.68 | 157.40 | 1 | 0.00 
 SPOT | MEGAKABUTERIMON | VERDANDISERVER | -16427.12 | 6.00 | 169.41 | 1 | 0.00 | PISO_OK | SEAL
 SPOT | MEGAKABUTERIMON | VERDANDISERVER | -16684.98 | 26.99 | 66.47 | 4 | 41.49 | SEM_PISO | SEAL
 SPOT | MEGAKABUTERIMON | VERDANDISERVER | -16735.12 | 28.68 | 112.22 | 1 | 0.00 | SEM_PISO | SEAL
+SPOT | MEGASEADRAMON | FROSTVEIL | 258.79 | 42.50 | -4213.08 | 7 | 32.71 | SEM_PISO | SEAL
+SPOT | MEGASEADRAMON | FROSTVEIL | 54.31 | 63.00 | -3942.16 | 7 | 35.55 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15070.95 | 52.95 | -785.18 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15078.26 | 35.58 | -717.79 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15121.94 | 40.88 | -800.99 | 1 | 0.00 | SEM_PISO | SEAL
 SPOT | MEGIDRAMONX | VERDANDISERVER | -15142.54 | 19.61 | -774.67 | 1 | 0.00 | PISO_OK | SEAL
+SPOT | MEPHISTOMON | VERDANDISERVER | -15191.71 | 29.31 | 1148.82 | 5 | 39.81 | SEM_PISO | SEAL
 SPOT | METALGREYMON | SKYREACHHIGHLANDS | -1070.02 | 94.66 | -3384.59 | 7 | 34.03 | SEM_PISO | SEAL
 SPOT | OPHANIMON | VERDANDISERVER | -15814.95 | 151.54 | -628.22 | 5 | 24.45 | SEM_PISO | SEAL
 SPOT | PAILDRAMON | EMBERPEAKS | 1965.20 | 95.66 | -2696.02 | 7 | 35.14 | SEM_PISO | SEAL
@@ -436,6 +449,9 @@ local targets={}
 local legacyHints={}
 local RESUME_FILE="Sovereigns_SpotMapper_Resume.txt"
 local coverageVisited={}
+-- Completed underground checkpoints from the submitted log; no repeated entry into combat traps.
+local undergroundDone={["THE MAW"]=true,["CACHE LAKE"]=true}
+local undergroundRoute={"THE MAW","CACHE LAKE","NULL HOLLOW","THE FURNACE","THE WEB"}
 local initialFound=0
 local snapshots=0
 local save
@@ -571,7 +587,12 @@ local function seed()
  readCenters(SEED_CENTERS)
  if type(readfile)=="function" then
   local ok,data=pcall(readfile,RESUME_FILE)
-  if ok then readCenters(data) end
+  if ok then
+   readCenters(data)
+   for title in data:gmatch("CHECKPOINT UNDERNET | ([^\r\n]+)") do
+    for _,known in ipairs(undergroundRoute) do if title==known then undergroundDone[known]=true end end
+   end
+  end
  end
  for line in LEGACY_HINTS:gmatch("[^\r\n]+") do
   local k,r,x,y,z=line:match("^SPOT | ([%w]+) | ([%w]+) | ([%-%d%.]+) | ([%-%d%.]+) | ([%-%d%.]+)")
@@ -1034,7 +1055,13 @@ local function streamAt(q)
 end
 local explore
 local function survey(title,region)
+ -- Hostile underground: sample the landing without roaming into additional aggro.
+ if region=="VERDANDIDEPTHS" then
+  burst(title.." • scan local",4)
+  return
+ end
  burst(title,3)
+ if region=="VERDANDISERVER" and combatFlag() then return end
  local p=pos();if not p then return end
  local enabled=true
  pcall(function() enabled=workspace.StreamingEnabled end)
@@ -1048,6 +1075,7 @@ local function survey(title,region)
   local q=p+Vector3.new(math.cos(a)*radius,0,math.sin(a)*radius)
   if not streamAt(q) then if explore then explore(title,region) end;break end
   burst(title.." • setor "..(i+1).."/12",2)
+  if region=="VERDANDISERVER" and combatFlag() then break end
  end
 end
 local function visit(tab,title,region)
@@ -1055,7 +1083,12 @@ local function visit(tab,title,region)
  local ok,why=go(tab,title)
  visits[#visits+1]=title.." | "..(ok and "GO CONFIRMADO" or tostring(why))
  if not ok then note(title..": "..tostring(why));burst(title.." • leitura local",2);return false end
- survey(title,region);return true
+ survey(title,region)
+ if tab=="UNDERNET" then
+  undergroundDone[title]=true
+  save()
+ end
+ return true
 end
 local function walk(point,tolerance,timeout)
  local c=P.Character;local h=c and c:FindFirstChildOfClass("Humanoid")
@@ -1196,7 +1229,9 @@ retreat=function()
   stopWalk()
   if not autosOff() and #autoButtons()>0 then return false end
   if cave.needsExit(pos()) and not cave.exit() then return false end
-  local untilAt=os.clock()+22
+  local hostile=world(pos())=="VERDANDI"
+  local untilAt=os.clock()+(hostile and 38 or 22)
+  local blockedDirections={}
   repeat
    check();heal()
    if combatClear() then return true end
@@ -1205,16 +1240,25 @@ retreat=function()
    for _,i in ipairs(scanMobs()) do
     if i.world==world(p) and (world(p)~="VERDANDI" or math.abs(i.p.Y-p.Y)<75) and (flat(i.p-p)).Magnitude<160 then nearest[#nearest+1]=i.p end
    end
-   local best,score
+   local best,score,bestIndex
    for i=1,8 do
     local a=i*math.pi/4
     local d=p+Vector3.new(math.cos(a)*95,0,math.sin(a)*95)
     local s=200
     for _,q in ipairs(nearest) do s=math.min(s,flat(q-d).Magnitude) end
-    if not best or s>score then best,score=d,s end
+    if hostile and blockedDirections[i] then s=s-1000 end
+    if not best or s>score then best,score,bestIndex=d,s,i end
    end
    if #nearest>0 and best then
-    if not pathSegment(best,nil,6,6,combatClear) then task.wait(.45) end
+    if not pathSegment(best,nil,6,6,combatClear) then
+     if hostile then
+      blockedDirections[bestIndex]=true
+      local blocked=0
+      for _ in pairs(blockedDirections) do blocked=blocked+1 end
+      if blocked>=8 then blockedDirections={} end
+     end
+     task.wait(.45)
+    elseif hostile then blockedDirections={} end
    else task.wait(.45) end
   until os.clock()>=untilAt
   stopWalk();return false
@@ -1224,6 +1268,7 @@ explore=function(title,region)
  local origin=pos();if not origin then return end
  for attempt=1,2 do
   check()
+  if region=="VERDANDISERVER" and combatFlag() then break end
   local p=pos();if not p then break end
   local best,score
   local function offer(q,special)
@@ -1241,6 +1286,7 @@ explore=function(title,region)
   display(title.." • explorando setor "..attempt.."/2")
   for _=1,5 do
    check()
+   if region=="VERDANDISERVER" and combatFlag() then break end
    local q=pos();if not q or flatDist(q,best)<=25 then break end
    if not pathSegment(best,region) then break end
   end
@@ -1307,9 +1353,9 @@ local function scanWorld(w)
   -- ROOT DIRECTORY intentionally skipped: scanned already; combat trap.
   -- Search there even when the catalog only says Verdandi Server.
   if regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS") then
-   for _,title in ipairs({"THE MAW","CACHE LAKE","NULL HOLLOW","THE FURNACE","THE WEB"}) do
+   for _,title in ipairs(undergroundRoute) do
     if not (regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS")) then break end
-    visit("UNDERNET",title,"VERDANDIDEPTHS")
+    if not undergroundDone[title] then visit("UNDERNET",title,"VERDANDIDEPTHS") end
    end
   end
   if regionNeeded("VERDANDISERVER") then
@@ -1323,7 +1369,7 @@ local function scanWorld(w)
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.5 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.6 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
@@ -1337,6 +1383,7 @@ local function report()
  local missing={}
  for _,k in ipairs(EXPECTED) do if not seen[k] then missing[#missing+1]=k end end
  table.sort(missing);out[#out+1]="FALTAM | "..table.concat(missing,", ")
+ for _,title in ipairs(undergroundRoute) do if undergroundDone[title] then out[#out+1]="CHECKPOINT UNDERNET | "..title end end
  for _,v in ipairs(visits) do out[#out+1]="VISITA | "..v end
  for _,v in ipairs(events) do out[#out+1]="INFO | "..v end
  return table.concat(out,"\n")
