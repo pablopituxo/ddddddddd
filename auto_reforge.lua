@@ -1,4 +1,4 @@
--- Auto Reforge 0.4 - UI only, equipped Omnimon X pieces.
+-- Auto Reforge 0.5 - UI only, equipped Omnimon X pieces.
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local env=(getgenv and getgenv()) or _G
@@ -25,7 +25,7 @@ local function mk(class,text,x,y,w,h)
  Instance.new("UICorner",v)
  return v
 end
-local title=mk("TextLabel","REFORGE V0.4 | DAMAGE PERFECT",8,6,274,25)
+local title=mk("TextLabel","REFORGE V0.5 | DAMAGE PERFECT",8,6,274,25)
 title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
 local exit=mk("TextButton","X",282,6,30,25)
 local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
@@ -178,14 +178,27 @@ local function reportSlots(panel)
  end
  return found
 end
+local function gearRoot(m)
+ while m and m~=PG do
+  if m.Name=="GearUI" then return m end
+  m=m.Parent
+ end
+end
 local function modal()
- local m=main()
+ local m=gearRoot(main())
  if not m then return nil end
  local matches={}
  for _,v in ipairs(m:GetDescendants()) do
-  if v.Name=="ReforgeBonuses" and vis(v) then matches[#matches+1]=v end
+  if v.Name=="ReforgeBonuses" and vis(v) then
+   for _,l in ipairs(labels(v,true)) do
+    if l.ClassName=="TextLabel" and txt(l)=="REFORGE BONUSES" then
+     matches[#matches+1]=v;break
+    end
+   end
+  end
  end
- return unique(matches)
+ if #matches>1 then error("Mais de um painel REFORGE BONUSES visivel",0) end
+ return matches[1]
 end
 local function guard(token)
  if not alive or not running or serial~=token then error("Pausado",0) end
@@ -213,11 +226,21 @@ local function click(b,method)
  if not VIM then return false end
  return pcall(function()
   local p=b.AbsolutePosition+b.AbsoluteSize/2
+  -- Our own floating panel must not intercept an intended game button.
+  local old=gui.Enabled;gui.Enabled=false
+  local ok,hits=pcall(function() return PG:GetGuiObjectsAtPosition(p.X,p.Y) end)
+  gui.Enabled=old
+  if not ok or not hits[1] or (hits[1]~=b and not hits[1]:IsDescendantOf(b)) then error("Botao coberto") end
   local sg=b:FindFirstAncestorOfClass("ScreenGui")
   if sg and not sg.IgnoreGuiInset then p=p+game:GetService("GuiService"):GetGuiInset() end
-  VIM:SendMouseButtonEvent(p.X,p.Y,0,true,game,0)
-  task.wait(.08)
-  VIM:SendMouseButtonEvent(p.X,p.Y,0,false,game,0)
+  gui.Enabled=false
+  local sent,e=pcall(function()
+   VIM:SendMouseButtonEvent(p.X,p.Y,0,true,game,0)
+   task.wait(.08)
+   VIM:SendMouseButtonEvent(p.X,p.Y,0,false,game,0)
+  end)
+  gui.Enabled=old
+  if not sent then error(e) end
  end)
 end
 local function confirm(get,done,token)
@@ -309,7 +332,28 @@ local function selectPiece(s,token)
  return detail(s)
 end
 local function openModal(token)
- need(confirm(function() return button(main(),"REFORGE BONUSES",false) end,modal,token),"REFORGE BONUSES nao abriu")
+ if modal() then return end
+ local function get()
+  local m=main()
+  local head=slotButton(m,"Head")
+  -- The equipment panel owns the button; title-only sibling panels can be stale.
+  return head and button(head.Parent,"REFORGE BONUSES",true)
+   or button(m,"REFORGE BONUSES",false)
+   or button(gearRoot(m),"REFORGE BONUSES",false)
+ end
+ local b=waitFor(get,3,token)
+ need(b,"Botao REFORGE BONUSES nao localizado")
+ log("ABRINDO REFORGE | "..b:GetFullName())
+ for method=1,3 do
+  guard(token)
+  if modal() then return end
+  b=get()
+  if b then
+   log("REFORGE BONUSES | metodo "..method)
+   if click(b,method) and waitFor(modal,2.5,token) then return end
+  end
+ end
+ error("REFORGE BONUSES nao abriu; confira o botao no jogo",0)
 end
 -- A cell must be on the exact DAMAGE row and the gold PERFECT column.
 -- Every row has five value TextLabels with nested TextButtons.
@@ -370,19 +414,50 @@ local function flip(name,token)
  end
  error("Selecao nao confirmou: "..name,0)
 end
+local filterRows={
+ "DAMAGE","GUARD BLOCK","E DAMAGE","F DAMAGE","E COOLDOWN","F COOLDOWN",
+ "DMG VS LOW HP","DMG VS STATUSED","TYPE ADVANTAGE","MAX HP","DAMAGE TAKEN",
+ "STATUS TIME ON YOU","MOVE SPEED"
+}
+-- Free filter operations only. A gold click may change the minimum
+-- quality without changing the number of selected rows. Try again on
+-- the same row and use the game's count, never a color guess, as proof.
+local function clearRow(name,baseline,token)
+ if not cell(name) then return baseline end
+ local added=false
+ for method=1,3 do
+  for attempt=1,3 do
+   guard(token)
+   local previous=selectionCount()
+   need(previous~=nil,"Contador de filtros ficou indisponivel")
+   if click(cell(name),method) then
+    local n=waitFor(function()
+     local c=selectionCount()
+     if c~=nil and c~=previous then return c end
+    end,.6,token)
+    n=n or selectionCount()
+    need(n~=nil,"Contador de filtros ficou indisponivel")
+    if n<baseline then return n end
+    if n>baseline then added=true end
+    if added and n==baseline then return n end
+   end
+  end
+ end
+ need(selectionCount()==baseline,"Nao consegui limpar filtro temporario: "..name)
+ return baseline
+end
 local function markPerfect(token)
  need(cell("DAMAGE"),"Celula DAMAGE +4% PERFECT nao localizada")
  local count=selectionCount()
  if count==nil then count=flip("DAMAGE",token) end
- -- Clear any existing filters without spending. Checking zero before the
- -- final click proves that the sole selected filter is the target cell.
- if count==1 then
-  count=flip("DAMAGE",token)
+ if count>0 then
+  log("LIMPANDO FILTROS | "..count)
+  for _,name in ipairs(filterRows) do
+   if count==0 then break end
+   count=clearRow(name,count,token)
+  end
  end
- if count~=0 then
-  -- Safer to stop than guess which unrelated threshold is selected.
-  error("Ha outros filtros marcados. Desmarque todos e inicie novamente.",0)
- end
+ need(count==0 and selectionCount()==0,"Nao consegui zerar todos filtros; nenhum Bit gasto")
  local n,method=flip("DAMAGE",token)
  need(n==1 and selectionCount()==1,"Selecao exclusiva de DAMAGE PERFECT nao confirmada")
  return method
