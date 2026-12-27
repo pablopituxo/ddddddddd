@@ -1,4 +1,4 @@
--- Auto Reforge 0.1 - UI only, equipped Omnimon X pieces.
+-- Auto Reforge 0.2 - UI only, equipped Omnimon X pieces.
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local env=(getgenv and getgenv()) or _G
@@ -25,7 +25,7 @@ local function mk(class,text,x,y,w,h)
  Instance.new("UICorner",v)
  return v
 end
-local title=mk("TextLabel","AUTO REFORGE | DAMAGE PERFECT",8,6,274,25)
+local title=mk("TextLabel","REFORGE V0.2 | DAMAGE PERFECT",8,6,274,25)
 title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
 local exit=mk("TextButton","X",282,6,30,25)
 local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
@@ -73,27 +73,55 @@ local function button(root,text,direct)
  end
  return unique(list)
 end
+local mainCache
+local forgeReason="GearUI nao encontrada"
+local function slotButton(root,name)
+ if not root then return nil end
+ for _,v in ipairs(root:GetChildren()) do
+  if v.Name==name and v:IsA("GuiButton") and vis(v) then return v end
+ end
+end
+local function forgeTitle(v)
+ return v:IsA("TextLabel") and txt(v):find("CINDERFORGE FORGE",1,true)~=nil
+end
+local function forgePanel(p)
+ if not p or not vis(p) then return false end
+ local title=false
+ for _,v in ipairs(p:GetChildren()) do
+  if forgeTitle(v) and vis(v) then title=true;break end
+ end
+ if not title then return false end
+ for _,s in ipairs(slots) do
+  if not slotButton(p,s[1]) then
+   forgeReason="Titulo encontrado; slot ausente/invisivel: "..s[1]
+   return false
+  end
+ end
+ return true
+end
 local function main()
- local g=PG:FindFirstChild("GearUI")
- if not g or not vis(g) then return nil end
- for _,v in ipairs(g:GetDescendants()) do
-  if v.Name=="Head" and v:IsA("GuiButton") and vis(v) then
-   local p=v.Parent;local ok=true
-   for _,s in ipairs(slots) do
-    local b=p:FindFirstChild(s[1])
-    if not b or not b:IsA("GuiButton") then ok=false;break end
-   end
-   if ok then
-    for _,l in ipairs(labels(p,true)) do
-     if txt(l)=="CINDERFORGE FORGE" then return p end
-    end
-    -- The title is in a nested header, as seen in the diagnostic.
-    for _,l in ipairs(labels(p,false)) do
-     if txt(l)=="CINDERFORGE FORGE" then return p end
+ if forgePanel(mainCache) then return mainCache end
+ mainCache=nil
+ local roots=0
+ local titles=0
+ -- Select the actual visible panel by its title, not the first GearUI/Head
+ -- instance (Roblox permits multiple siblings with the same name).
+ for _,g in ipairs(PG:GetChildren()) do
+  if g.Name=="GearUI" then
+   roots=roots+1
+   for _,v in ipairs(g:GetDescendants()) do
+    if forgeTitle(v) then
+     titles=titles+1
+     local p=v.Parent
+     if forgePanel(p) then mainCache=p;return p end
+     if not vis(v) then forgeReason="Titulo existe, mas nao esta visivel" end
     end
    end
   end
  end
+ if roots==0 then forgeReason="GearUI nao encontrada"
+ elseif titles==0 then forgeReason="GearUI encontrada, titulo CINDERFORGE FORGE ausente" end
+ return nil
 end
 local function modal()
  local m=main();local r=m and m:FindFirstChild("ReforgeBonuses")
@@ -160,7 +188,7 @@ local function selectedSlot(s)
  end
 end
 local function equipped(s)
- local m=main();local b=m and m:FindFirstChild(s[1])
+ local m=main();local b=slotButton(m,s[1])
  if not b then return false end
  for _,l in ipairs(labels(b,false)) do
   if txt(l):match("^OMNIMONX .+ LV %d+$") then return true end
@@ -215,7 +243,7 @@ end
 local function selectPiece(s,token)
  closeModal(token)
  need(equipped(s),"Slot "..s[2].." nao confirmado como Omnimon X")
- need(confirm(function() local m=main();return m and m:FindFirstChild(s[1]) end,function() return selectedSlot(s) end,token),"Slot nao confirmou: "..s[2])
+ need(confirm(function() local m=main();return slotButton(m,s[1]) end,function() return selectedSlot(s) end,token),"Slot nao confirmou: "..s[2])
  need(waitFor(function() return wornRow(s) end,3,token),"Peca WORN nao localizada")
  need(confirm(function() local r=wornRow(s);return r and r.row end,function() return detail(s) end,token),"Detalhes da peca nao confirmaram")
  return detail(s)
@@ -314,7 +342,9 @@ end
 local function run(token)
  local keep=tonumber((reserve.Text:gsub(",","")))
  need(keep and keep>=0,"Reserva invalida")
- need(main(),"Abra Cinderforge Forge antes de iniciar")
+ local panel=main()
+ need(panel,"Forge nao confirmada | "..forgeReason)
+ log("FORGE OK | "..panel:GetFullName())
  if paidPending then
   need(waitFor(function() return receipt(paidPending) end,40,token),"Lote anterior pendente. Confira o resultado na Forge.")
   paidPending=nil
