@@ -1,4 +1,4 @@
--- Sovereigns WILD Spot Diagnostic v1.0 | read-only; no movement, GO, attacks or remote calls
+-- Sovereigns WILD Spot Diagnostic v1.1 | read-only; no movement, GO, attacks or remote calls
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
@@ -113,7 +113,7 @@ local function inspectInstances(root,tag)
      add("STRUCTURE",tag.." | "..source.." | "..v.ClassName,250)
     end
     for attr,value in pairs(v:GetAttributes()) do
-     if positionKeys[norm(attr)] or (typeof(value)=="Vector3" and k) then
+     if positionKeys[norm(attr)] then
       point(source..".@"..attr,k,value,"XYZ_METADATA",false)
      end
     end
@@ -250,6 +250,135 @@ local function inspectTables()
  end
  add("STATUS","GC tables="..examined.." | entradas de especie="..matched.." | snapshot objetos="..#objects.." | limitado a 30k/18s")
 end
+-- Exact map-data modules identified in the previous diagnostic; no other module
+-- is required, no functions returned by them are called.
+local moduleNames={"WorldMap","VerdandiWilds"}
+local poolKeys={SPECIES=true,MOBS=true,MOBTYPES=true,DIGIMON=true,DIGIMONS=true,ENEMIES=true,FORMS=true,POOL=true,TYPES=true,MONSTERS=true}
+local function directNames(t)
+ local out={}
+ local k=tableSpecies(t)
+ if k then out[k]=true end
+ local scanned=0
+ for key,v in next,t do
+  scanned=scanned+1;if scanned>100 then break end
+  local name=species(v)
+  if name then out[name]=true end
+  if poolKeys[norm(key)] and type(v)=="table" then
+   local count=0
+   for a,b in next,v do
+    count=count+1;if count>100 then break end
+    local n=species(a) or species(b)
+    if n then out[n]=true end
+   end
+  end
+ end
+ return out
+end
+local function namesText(names)
+ local a={}
+ for k in pairs(names) do a[#a+1]=k end
+ table.sort(a)
+ return #a>0 and table.concat(a,",") or "?"
+end
+local function modulePos(v,allowArray)
+ local x,y,z,fmt=xyz(v,allowArray)
+ if x then return string.format("XYZ | %.4f | %.4f | %.4f | %s",x,y,z,fmt) end
+ if typeof(v)=="Vector2" then
+  return string.format("XY_RAW | %.4f | %.4f | Vector2",v.X,v.Y)
+ end
+ if type(v)=="table" then
+  local a=rawget(v,"x") or rawget(v,"X")
+  local b=rawget(v,"z") or rawget(v,"Z")
+  if finite(a) and finite(b) then return string.format("XZ_RAW | %.4f | %.4f | XZ_TABLE",a,b) end
+  local c=rawget(v,"y") or rawget(v,"Y")
+  if finite(a) and finite(c) and b==nil then return string.format("XY_RAW | %.4f | %.4f | XY_TABLE",a,c) end
+  if allowArray and rawget(v,3)==nil and finite(rawget(v,1)) and finite(rawget(v,2)) then
+   return string.format("PAIR_RAW | %.4f | %.4f | ARRAY",rawget(v,1),rawget(v,2))
+  end
+ end
+end
+local function pathKey(key)
+ if type(key)=="number" then return "["..key.."]" end
+ if type(key)=="string" then return "."..plain(key,70) end
+ return ".<"..type(key)..">"
+end
+local function scanModuleData(name,root)
+ local state={nodes=0,visited={},started=os.clock()}
+ local function visit(v,path,depth,inherited,allowArray)
+  if not active or state.nodes>=22000 or depth>10 or os.clock()-state.started>18 then return end
+  state.nodes=state.nodes+1
+  if state.nodes%200==0 then task.wait() end
+  local names=inherited
+  if type(v)=="table" then
+   local own=directNames(v)
+   if next(own) then names=own end
+  end
+  local format=modulePos(v,allowArray)
+  if format then
+   add("MODULE_COORD",name.." | "..namesText(names).." | "..format.." | "..plain(path,250),5000)
+   -- Structured coordinate records may also contain region/pool metadata.
+   if type(v)~="table" then return end
+  end
+  if type(v)~="table" then return end
+  -- The same position record can be referenced by distinct species.
+  local sig=namesText(names)
+  local visited=state.visited[v] or {};state.visited[v]=visited
+  if visited[sig] then return end
+  visited[sig]=true
+  if depth<=3 then
+   local keys,n={},0
+   for k,val in next,v do
+    n=n+1
+    if n<=24 then keys[#keys+1]=pathKey(k)..":"..typeof(val) end
+    if n>=4000 then break end
+   end
+   add("MODULE_SHAPE",name.." | "..plain(path,200).." | fields="..n.." | "..table.concat(keys,", "),600)
+  end
+  local count=0
+  for k,val in next,v do
+   count=count+1;if count>1200 then break end
+   local nk=norm(k)
+   local childNames=names
+   local sp=species(k)
+   if sp then childNames={[sp]=true} end
+   local childPath=path..pathKey(k)
+   local positional=positionKeys[nk] or collectionKeys[nk] or nk=="GROUPS" or nk=="WILDS" or nk=="SPAWNPOINTS"
+   if typeof(val)=="Vector3" or typeof(val)=="Vector2" or typeof(val)=="CFrame" or type(val)=="table" then
+    visit(val,childPath,depth+1,childNames,not not (positional or (type(k)=="number" and allowArray)))
+   elseif depth<=5 and type(val)=="string" and (species(val) or nk=="REGION" or nk=="ZONE" or nk=="AREA" or nk=="WAYPOINT" or nk=="NAME") then
+    add("MODULE_LABEL",name.." | "..plain(childPath,200).." | "..plain(val,100),600)
+   elseif finite(val) and (nk=="OFFSETX" or nk=="OFFSETZ" or nk=="ORIGINX" or nk=="ORIGINZ" or nk=="MINX" or nk=="MAXX" or nk=="MINZ" or nk=="MAXZ" or nk=="SCALE" or nk=="SIZE") then
+    add("MODULE_MAP_CONSTANT",name.." | "..plain(childPath,200).." | "..tostring(val),100)
+   end
+  end
+ end
+ visit(root,"$",0,{},false)
+ add("STATUS",name.." | nos analisados="..state.nodes.." | tempo="..string.format("%.1f",os.clock()-state.started).."s")
+end
+local function inspectMapModules()
+ for _,name in ipairs(moduleNames) do
+  if not active then break end
+  local obj=RS:FindFirstChild(name)
+  if not obj or not obj:IsA("ModuleScript") then
+   add("STATUS",name.." | ModuleScript ausente")
+  else
+   local done,ok,data=false,false,nil
+   task.spawn(function()
+    ok,data=pcall(require,obj);done=true
+   end)
+   local untilAt=os.clock()+8
+   while active and not done and os.clock()<untilAt do task.wait(.1) end
+   if not done then
+    add("STATUS",name.." | require sem resposta")
+   elseif not ok then
+    add("STATUS",name.." | require nao acessivel neste cliente")
+   else
+    add("STATUS",name.." | retorno="..typeof(data))
+    if type(data)=="table" then scanModuleData(name,data) end
+   end
+  end
+ end
+end
 local old=PG:FindFirstChild("SovereignsWildDiagnostic")
 if old then old:Destroy() end
 local gui=Instance.new("ScreenGui",PG)
@@ -261,7 +390,7 @@ Instance.new("UICorner",frame).CornerRadius=UDim.new(0,12)
 local label=Instance.new("TextLabel",frame)
 label.Size=UDim2.new(1,-18,0,66);label.Position=UDim2.fromOffset(9,6);label.BackgroundTransparency=1
 label.TextColor3=Color3.fromRGB(235,241,251);label.Font=Enum.Font.GothamMedium;label.TextSize=13;label.TextWrapped=true
-label.Text="WILD DIAGNOSTICO v1.0\nAbra MAP > WILD e clique em iniciar."
+label.Text="WILD DIAGNOSTICO v1.1\nAbra MAP > WILD e clique em iniciar."
 local function button(title,x,w,color)
  local b=Instance.new("TextButton",frame)
  b.Text=title;b.Size=UDim2.fromOffset(w,36);b.Position=UDim2.fromOffset(x,77)
@@ -273,7 +402,7 @@ end
 local start=button("INICIAR SCAN",9,132,Color3.fromRGB(24,128,88))
 local copy=button("COPIAR LOG",149,134,Color3.fromRGB(49,71,116))
 local function report()
- local out={"=== SOVEREIGNS WILD SPOT DIAGNOSTIC V1.0 ===","Candidatos XYZ nao confirmam spawn; XYZ_LIVE_MOB e posicao atual. MAP_MARKER e pixel/UI, nao mundo.","FORMAT XYZ = SPECIES | X | Y | Z | TYPE | SOURCE"}
+ local out={"=== SOVEREIGNS WILD SPOT DIAGNOSTIC V1.1 ===","Candidatos XYZ nao confirmam spawn; XYZ_LIVE_MOB e posicao atual. MAP_MARKER e pixel/UI, nao mundo.","FORMAT XYZ = SPECIES | X | Y | Z | TYPE | SOURCE","MODULE_COORD = raw module coordinate; may be local map data, not confirmed world position."}
  local keys={};for k in pairs(counts) do keys[#keys+1]=k end;table.sort(keys)
  for _,k in ipairs(keys) do out[#out+1]="TOTAL "..k.."="..counts[k]..(limits[k] and " (LIMITADO)" or "") end
  for _,line in ipairs(lines) do out[#out+1]=line end
@@ -293,9 +422,7 @@ start.Activated:Connect(function()
  busy=true;active=true;start.Text="PARAR SCAN"
  task.spawn(function()
   stage("mapa WILD",inspectMap)
-  stage("ReplicatedStorage",function() inspectInstances(RS,"REPLICATED") end)
-  stage("Workspace",function() inspectInstances(workspace,"WORKSPACE") end)
-  stage("tabelas de spawn",inspectTables)
+  stage("WorldMap e VerdandiWilds",inspectMapModules)
   active=false;busy=false;start.Text="INICIAR SCAN"
   label.Text="Scan finalizado • "..#lines.." linhas\nClique em COPIAR LOG."
  end)
