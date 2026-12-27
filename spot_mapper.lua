@@ -1,4 +1,4 @@
--- Sovereigns Spot Mapper 1.7 | UNDERNET + Auto Seal combat retreat
+-- Sovereigns Spot Mapper 1.8 | UNDERNET + Auto Seal combat retreat
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local EXPECTED_REGIONS={
  AGUMON={SILENTFOREST=true,SILVERLAKE=true},
@@ -450,7 +450,7 @@ local legacyHints={}
 local RESUME_FILE="Sovereigns_SpotMapper_Resume.txt"
 local coverageVisited={}
 -- Completed underground checkpoints from the submitted log; no repeated entry into combat traps.
-local undergroundDone={["THE MAW"]=true,["CACHE LAKE"]=true,["NULL HOLLOW"]=true,["THE FURNACE"]=true}
+local undergroundDone={["THE MAW"]=true,["CACHE LAKE"]=true,["NULL HOLLOW"]=true,["THE FURNACE"]=true,["THE WEB"]=true}
 local undergroundRoute={"THE MAW","CACHE LAKE","NULL HOLLOW","THE FURNACE","THE WEB"}
 local initialFound=0
 local snapshots=0
@@ -966,21 +966,41 @@ local function openMap()
  if VIM then pcall(function()VIM:SendKeyEvent(true,Enum.KeyCode.M,false,game);VIM:SendKeyEvent(false,Enum.KeyCode.M,false,game)end) end
  return waitFor(mapReady,2)
 end
-local function rowGo(m,title)
+-- WILD rows provide the exact creature name and the game's nearest waypoint.
+local function wildRowInfo(row)
+ local texts={}
+ local waypoint,count
+ for _,v in ipairs(row:GetDescendants()) do
+  if (v:IsA("TextLabel") or v:IsA("TextButton")) and vis(v) then
+   local t=clean(v.Text)
+   if t~="" then texts[#texts+1]=t end
+   local n=t:match("(%d+)%s+SPOTS?%f[%W]")
+   if n then count=tonumber(n) end
+   local g=t:match("GO:%s*(.-)%s*·") or t:match("GO:%s*(.-)%s*|") or t:match("GO:%s*(.+)")
+   if g then waypoint=g:gsub("%s*%.%.%.$",""):match("^%s*(.-)%s*$") end
+  end
+ end
+ if not count or not waypoint or waypoint=="" then return nil end
+ return {waypoint=waypoint,count=count,detail=table.concat(texts," / ")}
+end
+local function rowGo(m,title,wild)
  local places=m and m:FindFirstChild("Places")
  local list=places and places:FindFirstChild("List")
  if not list then return nil end
  for _,row in ipairs(list:GetChildren()) do
   for _,v in ipairs(row:GetDescendants()) do
    if (v:IsA("TextLabel") or v:IsA("TextButton")) and norm(v.Text)==norm(title) and vis(v) then
+    local info=wild and wildRowInfo(row) or nil
+    if wild and not info then break end
+    if info and norm(info.waypoint)=="ROOTDIRECTORY" then return nil,"ROOT DIRECTORY EVITADO",info end
     for _,detail in ipairs(row:GetDescendants()) do
      if (detail:IsA("TextLabel") or detail:IsA("TextButton")) and vis(detail)
-       and norm(detail.Text):find("TOUCHITSWAYPOINTONCETOUNLOCK",1,true) then return nil,"WAYPOINT BLOQUEADO" end
+       and norm(detail.Text):find("TOUCHITSWAYPOINTONCETOUNLOCK",1,true) then return nil,"WAYPOINT BLOQUEADO",info end
     end
     local b=row:FindFirstChild("Go",true) or findButton(row,"GO")
     if b and b:IsA("GuiButton") and vis(b) then
-     if not b.Active then return nil,"WAYPOINT BLOQUEADO" end
-     return b
+     if not b.Active then return nil,"WAYPOINT BLOQUEADO",info end
+     return b,nil,info
     end
    end
   end
@@ -1003,19 +1023,22 @@ local function go(tab,title)
   requireClear()
   local m=openMap()
   if not m then return false,"mapa nao abriu" end
-  local b,why=rowGo(m,title)
+  local b,why,info=rowGo(m,title,tab=="WILD")
   if not b and not why then
    local t=findButton(m,tab)
    if t then
-    click(t,method)
-    local row=waitFor(function()
-     local button,reason=rowGo(mapReady(),title)
-     if button or reason then return {button=button,reason=reason} end
-    end,3)
-    b,why=row and row.button,row and row.reason
+    for tabMethod=1,3 do
+     check();click(t,tabMethod)
+     local row=waitFor(function()
+      local button,reason,meta=rowGo(mapReady(),title,tab=="WILD")
+      if button or reason then return {button=button,reason=reason,info=meta} end
+     end,2)
+     if row then b,why,info=row.button,row.reason,row.info;break end
+    end
    end
   end
-  if not b then closeMap();return false,why or "GO nao encontrado" end
+  if not b then closeMap();return false,why or "GO nao encontrado",info end
+  if info then note("WILD | "..title.." | "..info.detail) end
   while os.clock()-lastGo<4.5 do check();task.wait(.15) end
   if not combatClear() then
    interruptions=interruptions+1
@@ -1029,12 +1052,13 @@ local function go(tab,title)
    local blocked=false
    local arrived=waitFor(function()
     local p=pos()
-    if p and world(p)==world(before) and (flatDist(p,before)>45 or (tab=="UNDERNET" and math.abs(p.Y-before.Y)>45)) then return true end
+    if p and world(p)==world(before) and (flatDist(p,before)>45 or ((tab=="UNDERNET" or tab=="WILD") and math.abs(p.Y-before.Y)>45)) then return true end
     if combatFlag() then blocked=true;return true end
    end,5)
    closeMap()
    if blocked then requireClear() end
-   if arrived and not blocked then task.wait(.65);return true end
+   if arrived and not blocked then task.wait(.65);return true,nil,info end
+   if tab=="WILD" and not blocked then return false,"sem deslocamento confirmado (ja perto ou bloqueado)",info end
    method=method+1
   end
  end
@@ -1338,30 +1362,113 @@ local function changeWorld(want)
  end
  return false
 end
+local function mapped(k)
+ for r,list in pairs(spots[k] or {}) do
+  if regions[r] and #list>0 then return true end
+ end
+ return false
+end
+local function readWild()
+ local m=openMap()
+ if not m then return nil end
+ local function collect()
+  local map=mapReady()
+  local places=map and map:FindFirstChild("Places")
+  local list=places and places:FindFirstChild("List")
+  if not list then return nil end
+  local all,found={},0
+  for _,row in ipairs(list:GetChildren()) do
+   local info=wildRowInfo(row)
+   if info then
+    found=found+1
+    for _,v in ipairs(row:GetDescendants()) do
+     if (v:IsA("TextLabel") or v:IsA("TextButton")) and vis(v) then
+      local k=norm(v.Text)
+      if targets[k] then all[k]=info;break end
+     end
+    end
+   end
+  end
+  if found>0 then return all end
+ end
+ local tab=findButton(m,"WILD")
+ local rows=collect()
+ if not rows and tab then
+  for method=1,3 do
+   check();click(tab,method)
+   rows=waitFor(collect,2)
+   if rows then break end
+  end
+ end
+ closeMap()
+ return rows
+end
+local function searchWild(k,info,w)
+ burst(k.." • scan local",4)
+ if mapped(k) or combatFlag() then return end
+ local p=pos()
+ if not p then return end
+ -- Don't roam in hostile underground holes, and don't visit the excluded Root Directory.
+ if w=="VERDANDI" and (p.Y<0 or info.detail:find("THE UNDERNET",1,true) or norm(info.waypoint)=="THEMAW") then return end
+ -- Only try nearby known hints for this exact missing species, then bounded local ground coverage.
+ local candidates={}
+ for _,hint in ipairs(legacyHints) do
+  if hint.key==k and world(hint.p)==w and flatDist(p,hint.p)<450 and math.abs(p.Y-hint.p.Y)<55 then
+   candidates[#candidates+1]=hint.p
+  end
+ end
+ table.sort(candidates,function(a,b) return flatDist(p,a)<flatDist(p,b) end)
+ if #candidates==0 then
+  for i=0,3 do
+   local a=i*math.pi/2
+   candidates[#candidates+1]=p+Vector3.new(math.cos(a)*140,0,math.sin(a)*140)
+  end
+ end
+ for i=1,math.min(4,#candidates) do
+  check()
+  if mapped(k) or combatFlag() then break end
+  if pathSegment(candidates[i],nil,12,10,function() return combatFlag() end) then
+   burst(k.." • setor local "..i,2)
+  end
+ end
+end
 local function scanWorld(w)
  if not worldNeeded(w) then return true end
  if world(pos())~=w and not changeWorld(w) then
   note("Mundo "..w.." nao confirmado. Entre manualmente e rode novamente.");return false
  end
  burst("Entrada "..w,4)
- if w=="BASE" then
-  for _,v in ipairs(towns) do
-   if regionNeeded(v[2]) then visit("TOWNS",v[1],v[2]) end
-  end
- else
-  -- The Maw is the actual entrance. UNDERNET is a separate map tab.
-  -- ROOT DIRECTORY intentionally skipped: scanned already; combat trap.
-  -- Search there even when the catalog only says Verdandi Server.
-  if regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS") then
-   for _,title in ipairs(undergroundRoute) do
-    if not (regionNeeded("VERDANDISERVER") or regionNeeded("VERDANDIDEPTHS")) then break end
-    if not undergroundDone[title] then visit("UNDERNET",title,"VERDANDIDEPTHS") end
-   end
-  end
-  if regionNeeded("VERDANDISERVER") then
-   visit("CAMP","ARK CAMP","VERDANDISERVER")
-   for _,title in ipairs({"KNIGHT'S SUMMIT","GLITCH WASTES","DRIFTING RUINS","CINDER RIFT","SHATTERED SPIRES","BLACKMIRE"}) do
-    if regionNeeded("VERDANDISERVER") then visit("AREAS",title,"VERDANDISERVER") end
+ local rows=readWild()
+ if not rows then note("WILD | aba nao confirmada em "..w);return false end
+ local visited={}
+ for _,k in ipairs(EXPECTED) do
+  check()
+  if targets[k] and not mapped(k) then
+   local info=rows[k]
+   if info then
+    note("WILD LISTA | "..k.." | "..info.detail)
+    local wp=norm(info.waypoint)
+    if wp=="ROOTDIRECTORY" then
+     note("ADIADO | "..k.." | ROOT DIRECTORY evitado")
+    else
+     local p=pos()
+     if not (visited[wp] and p and flatDist(p,visited[wp])<170 and math.abs(p.Y-visited[wp].Y)<50) then
+      display("WILD • "..k.." / "..info.waypoint)
+      local ok,why,live=go("WILD",k)
+      visits[#visits+1]="WILD "..k.." | "..(ok and "GO CONFIRMADO" or tostring(why))
+      if ok then
+       visited[wp]=pos()
+       searchWild(k,live or info,w)
+      elseif why=="sem deslocamento confirmado (ja perto ou bloqueado)" then
+       burst(k.." • GO sem confirmacao",3)
+      end
+     else
+      searchWild(k,info,w)
+     end
+     save()
+    end
+   else
+    note("WILD | "..k.." nao listado em "..w)
    end
   end
  end
@@ -1369,7 +1476,7 @@ local function scanWorld(w)
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.7 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.8 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
@@ -1413,7 +1520,7 @@ start.Activated:Connect(function()
    burst("Buscando somente especies faltantes",4)
    local w=world(pos())
    if w=="DG" then note("Saia da dungeon para mapear os mundos.");return end
-   -- Resume at THE WEB before returning to outstanding first-world species.
+   -- Target the WILD rows in Verdandi, then only missing first-world species.
    scanWorld("VERDANDI");scanWorld("BASE")
   end)
   stopWalk();running=false;stopCombatMonitor();busy=false;start.Text="INICIAR SCAN"
