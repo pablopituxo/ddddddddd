@@ -1,0 +1,381 @@
+-- Auto Reforge 0.1 - UI only, equipped Omnimon X pieces.
+local P=game:GetService("Players").LocalPlayer
+local PG=P:WaitForChild("PlayerGui")
+local env=(getgenv and getgenv()) or _G
+if env.SOV_REFORGE_STOP then pcall(env.SOV_REFORGE_STOP) end
+local gui=Instance.new("ScreenGui")
+gui.Name="SovereignsReforge";gui.DisplayOrder=99999;gui.ResetOnSpawn=false
+gui.Parent=PG
+local alive,running=true,false
+local serial=0
+local paidPending=nil
+local logs={}
+local slots={
+ {"Head","ORNAMENT"},{"Cape","CAPE"},{"Top","TOP"},{"Bottom","BOTTOM"},
+ {"Gloves","GLOVES"},{"Ring","RING"},{"Necklace","NECKLACE"},{"Earring","EARRING"}
+}
+local frame=Instance.new("Frame",gui)
+frame.Size=UDim2.fromOffset(320,146);frame.Position=UDim2.new(.5,-160,0,45)
+frame.BackgroundColor3=Color3.fromRGB(20,19,34)
+Instance.new("UICorner",frame)
+local function mk(class,text,x,y,w,h)
+ local v=Instance.new(class,frame);v.Position=UDim2.fromOffset(x,y);v.Size=UDim2.fromOffset(w,h)
+ v.BackgroundColor3=Color3.fromRGB(39,38,57);v.TextColor3=Color3.new(1,1,1)
+ v.Font=Enum.Font.GothamBold;v.TextSize=14;v.Text=text
+ Instance.new("UICorner",v)
+ return v
+end
+local title=mk("TextLabel","AUTO REFORGE | DAMAGE PERFECT",8,6,274,25)
+title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
+local exit=mk("TextButton","X",282,6,30,25)
+local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
+status.TextWrapped=true;status.BackgroundTransparency=1
+local reserve=mk("TextBox","0",8,94,78,24)
+reserve.PlaceholderText="Reserva";reserve.ClearTextOnFocus=false
+local start=mk("TextButton","INICIAR",92,94,110,42)
+local copy=mk("TextButton","COPIAR LOG",208,94,104,42)
+local hint=mk("TextLabel","Bits reserva",8,119,78,18);hint.BackgroundTransparency=1;hint.TextSize=11
+local function log(s)
+ s=tostring(s);logs[#logs+1]=string.format("%.1f | %s",os.clock(),s)
+ if #logs>500 then table.remove(logs,1) end
+ status.Text=s
+ print("[REFORGE] "..s)
+end
+local function clean(s)
+ return (tostring(s or ""):gsub("<[^>]->",""):gsub("%s+"," "):match("^%s*(.-)%s*$")):upper()
+end
+local function vis(v)
+ if not v or not v.Parent then return false end
+ while v and v~=PG do
+  if v:IsA("GuiObject") and not v.Visible then return false end
+  if v:IsA("ScreenGui") and not v.Enabled then return false end
+  v=v.Parent
+ end
+ return true
+end
+local function txt(v) return (v:IsA("TextLabel") or v:IsA("TextButton")) and clean(v.Text) or "" end
+local function labels(root,direct)
+ local out={}
+ if root then
+  for _,v in ipairs(direct and root:GetChildren() or root:GetDescendants()) do
+   if vis(v) and (v:IsA("TextLabel") or v:IsA("TextButton")) then out[#out+1]=v end
+  end
+ end
+ return out
+end
+local function unique(list)
+ if #list==1 then return list[1] end
+end
+local function button(root,text,direct)
+ local list={}
+ for _,v in ipairs(labels(root,direct)) do
+  if v:IsA("GuiButton") and txt(v)==text then list[#list+1]=v end
+ end
+ return unique(list)
+end
+local function main()
+ local g=PG:FindFirstChild("GearUI")
+ if not g or not vis(g) then return nil end
+ for _,v in ipairs(g:GetDescendants()) do
+  if v.Name=="Head" and v:IsA("GuiButton") and vis(v) then
+   local p=v.Parent;local ok=true
+   for _,s in ipairs(slots) do
+    local b=p:FindFirstChild(s[1])
+    if not b or not b:IsA("GuiButton") then ok=false;break end
+   end
+   if ok then
+    for _,l in ipairs(labels(p,true)) do
+     if txt(l)=="CINDERFORGE FORGE" then return p end
+    end
+    -- The title is in a nested header, as seen in the diagnostic.
+    for _,l in ipairs(labels(p,false)) do
+     if txt(l)=="CINDERFORGE FORGE" then return p end
+    end
+   end
+  end
+ end
+end
+local function modal()
+ local m=main();local r=m and m:FindFirstChild("ReforgeBonuses")
+ return r and vis(r) and r or nil
+end
+local function guard(token)
+ if not alive or not running or serial~=token then error("Pausado",0) end
+end
+local function waitFor(fn,seconds,token)
+ local untilAt=os.clock()+seconds
+ repeat
+  guard(token)
+  local a,b,c=fn()
+  if a then return a,b,c end
+  task.wait(.12)
+ until os.clock()>=untilAt
+end
+local VIM
+pcall(function() VIM=game:GetService("VirtualInputManager") end)
+local function click(b,method)
+ if not b or not b:IsA("GuiButton") or not vis(b) then return false end
+ if method==1 or method==2 then
+  if type(firesignal)~="function" then return false end
+  return pcall(function()
+   if method==1 then firesignal(b.Activated,nil,1)
+   else firesignal(b.MouseButton1Click) end
+  end)
+ end
+ if not VIM then return false end
+ return pcall(function()
+  local p=b.AbsolutePosition+b.AbsoluteSize/2
+  local sg=b:FindFirstAncestorOfClass("ScreenGui")
+  if sg and not sg.IgnoreGuiInset then p=p+game:GetService("GuiService"):GetGuiInset() end
+  VIM:SendMouseButtonEvent(p.X,p.Y,0,true,game,0)
+  task.wait(.08)
+  VIM:SendMouseButtonEvent(p.X,p.Y,0,false,game,0)
+ end)
+end
+local function confirm(get,done,token)
+ if done() then return true end
+ for method=1,3 do
+  guard(token)
+  if done() then return true end
+  if click(get(),method) and waitFor(done,1.8,token) then return true,method end
+ end
+ return false
+end
+local function need(ok,msg) if not ok then error(msg,0) end end
+local function closeModal(token)
+ need(confirm(function() return button(modal(),"X",true) end,function() return modal()==nil end,token),"Janela de bonus nao fechou")
+end
+local function cash()
+ local m=main();local nums={}
+ for _,v in ipairs(labels(m,false)) do
+  local n=txt(v):match("^BITS%s+([%d,]+)$")
+  if n then nums[#nums+1]=tonumber((n:gsub(",",""))) end
+ end
+ return unique(nums)
+end
+local function selectedSlot(s)
+ local m=main()
+ for _,v in ipairs(labels(m,true)) do
+  if txt(v):match("^"..s[2].."%s*%-%s*%d+ PIECES$") then return true end
+ end
+end
+local function equipped(s)
+ local m=main();local b=m and m:FindFirstChild(s[1])
+ if not b then return false end
+ for _,l in ipairs(labels(b,false)) do
+  if txt(l):match("^OMNIMONX .+ LV %d+$") then return true end
+ end
+ return false
+end
+local function wornRow(s)
+ if not selectedSlot(s) or not equipped(s) then return nil end
+ local m=main();local matches={}
+ for _,scroll in ipairs(m:GetChildren()) do
+  if scroll:IsA("ScrollingFrame") and vis(scroll) then
+   for _,row in ipairs(scroll:GetChildren()) do
+    if row:IsA("GuiButton") and vis(row) then
+     local title,bonus,worn
+     for _,l in ipairs(labels(row,false)) do
+      local t=txt(l)
+      if t:match("^OMEGAMON X'S ") then title=t end
+      if t:find("BONUS ",1,true) then bonus=t end
+      if t:match("^LV %d+ WORN$") then worn=true end
+     end
+     if worn and title then matches[#matches+1]={row=row,name=title,bonus=bonus or ""} end
+    end
+   end
+  end
+ end
+ return unique(matches)
+end
+local function bonusOnly(t)
+ return clean(t):match("(BONUS .+)$") or ""
+end
+local function perfect(t)
+ return bonusOnly(t)=="BONUS +4% DAMAGE (PERFECT)"
+end
+local function detail(s)
+ local row=wornRow(s)
+ if not row then return nil end
+ local m=main()
+ for _,v in ipairs(m:GetChildren()) do
+  if v:IsA("Frame") and vis(v) and button(v,"TAKE OFF",true) and button(v,"REFORGE",true) then
+   local title,bonus
+   for _,l in ipairs(labels(v,true)) do
+    local t=txt(l)
+    if t:match("^OMEGAMON X'S .+ LV %d+/%d+$") then title=t:gsub(" LV %d+/%d+$","") end
+    if t:find("BONUS ",1,true) then bonus=t end
+   end
+   if title==row.name and bonusOnly(bonus)==bonusOnly(row.bonus) then
+    return {name=title,bonus=bonusOnly(bonus),perfect=perfect(bonus)}
+   end
+  end
+ end
+end
+local function selectPiece(s,token)
+ closeModal(token)
+ need(equipped(s),"Slot "..s[2].." nao confirmado como Omnimon X")
+ need(confirm(function() local m=main();return m and m:FindFirstChild(s[1]) end,function() return selectedSlot(s) end,token),"Slot nao confirmou: "..s[2])
+ need(waitFor(function() return wornRow(s) end,3,token),"Peca WORN nao localizada")
+ need(confirm(function() local r=wornRow(s);return r and r.row end,function() return detail(s) end,token),"Detalhes da peca nao confirmaram")
+ return detail(s)
+end
+local function openModal(token)
+ need(confirm(function() return button(main(),"REFORGE BONUSES",true) end,modal,token),"REFORGE BONUSES nao abriu")
+end
+-- A cell must be on the exact DAMAGE row and the gold PERFECT column.
+-- Every row has five value TextLabels with nested TextButtons.
+local function rows()
+ local m=modal();local scroll=m and m:FindFirstChild("ScrollingFrame")
+ if not scroll then return {} end
+ local raw=labels(scroll,true)
+ local headers,cells={},{}
+ for _,l in ipairs(raw) do
+  if l:IsA("TextLabel") then
+   local b=l:FindFirstChildWhichIsA("TextButton")
+   if b and vis(b) then
+    if l.BackgroundColor3.R>.95 and l.BackgroundColor3.G>.72 and l.BackgroundColor3.B<.4 then
+     cells[#cells+1]={label=l,button=b}
+    end
+   elseif txt(l)~="" and not txt(l):find("%%") and txt(l)~="BONUS" then
+    headers[#headers+1]=l
+   end
+  end
+ end
+ local out={}
+ for _,r in ipairs(headers) do
+  local y=r.AbsolutePosition.Y+r.AbsoluteSize.Y/2
+  local closest,dist
+  for _,c in ipairs(cells) do
+   local dy=math.abs(c.label.AbsolutePosition.Y+c.label.AbsoluteSize.Y/2-y)
+   if dy<=math.max(4,r.AbsoluteSize.Y*.45) and (not dist or dy<dist) then closest,dist=c,dy end
+  end
+  if closest then out[txt(r)]=closest end
+ end
+ return out
+end
+local function cell(name)
+ local c=rows()[name]
+ if name=="DAMAGE" and c and txt(c.label)~="+4%" then return nil end
+ return c and c.button
+end
+local function selectionCount()
+ for _,v in ipairs(labels(modal(),true)) do
+  local t=txt(v)
+  local n=t:match("STOPS ON ANY OF THE (%d+) LIT BONUS")
+  if n then return tonumber(n) end
+  if t:find("TAP THE LOWEST QUALITY",1,true) then return 0 end
+ end
+end
+local function flip(name,token)
+ local old=selectionCount()
+ for method=1,3 do
+  guard(token)
+  -- Free selection clicks only; never use this retry mechanism for paid spins.
+  if click(cell(name),method) then
+   local n=waitFor(function()
+    local c=selectionCount()
+    if c~=nil and c~=old then return c end
+   end,.9,token)
+   if n~=nil then return n,method end
+  end
+ end
+ error("Selecao nao confirmou: "..name,0)
+end
+local function markPerfect(token)
+ need(cell("DAMAGE"),"Celula DAMAGE +4% PERFECT nao localizada")
+ local count=selectionCount()
+ if count==nil then count=flip("DAMAGE",token) end
+ -- Clear any existing filters without spending. Checking zero before the
+ -- final click proves that the sole selected filter is the target cell.
+ if count==1 then
+  count=flip("DAMAGE",token)
+ end
+ if count~=0 then
+  -- Safer to stop than guess which unrelated threshold is selected.
+  error("Ha outros filtros marcados. Desmarque todos e inicie novamente.",0)
+ end
+ local n,method=flip("DAMAGE",token)
+ need(n==1 and selectionCount()==1,"Selecao exclusiva de DAMAGE PERFECT nao confirmada")
+ return method
+end
+local function finishedNotice()
+ for _,l in ipairs(labels(modal(),true)) do
+  local t=txt(l)
+  if t:find("NOTHING YOU PICKED IN ",1,true) and t:find("SPINS",1,true) then return true end
+ end
+end
+local function receipt(p)
+ local after=cash()
+ local piece=detail(p.slot)
+ if after and after<p.before and piece and piece.name==p.name
+  and (piece.perfect or finishedNotice()) then return piece end
+end
+local function run(token)
+ local keep=tonumber((reserve.Text:gsub(",","")))
+ need(keep and keep>=0,"Reserva invalida")
+ need(main(),"Abra Cinderforge Forge antes de iniciar")
+ if paidPending then
+  need(waitFor(function() return receipt(paidPending) end,40,token),"Lote anterior pendente. Confira o resultado na Forge.")
+  paidPending=nil
+ end
+ local initial=cash()
+ need(initial,"Bits nao confirmados")
+ local complete=0
+ for _,s in ipairs(slots) do
+  guard(token)
+  local d=selectPiece(s,token)
+  log(s[2].." | "..d.bonus)
+  while not d.perfect do
+   guard(token)
+   local method
+   openModal(token)
+   method=markPerfect(token)
+   local fresh=detail(s)
+   need(fresh and fresh.name==d.name,"Peca mudou antes do reforge")
+   if fresh.perfect then d=fresh;break end
+   local before=cash()
+   need(before and before-keep>=100000,"Bits insuficientes para 25 spins com a reserva")
+   need(button(modal(),"25 SPINS",true),"Selecione 25 SPINS no jogo")
+   need(selectionCount()==1,"Filtro exclusivo perdeu confirmacao")
+   local b=button(modal(),"AUTO REFORGE",true)
+   need(b,"AUTO REFORGE indisponivel")
+   log(s[2].." | DAMAGE PERFECT marcado | 25 spins | Bits "..before)
+   -- Exactly one paid click. A timeout pauses, never retries an uncertain purchase.
+   need(method==1 or method==2,"Clique pago seguro indisponivel; nao gastei Bits")
+   guard(token)
+   paidPending={slot=s,before=before,name=d.name}
+   need(click(b,method),"Clique pago nao confirmado")
+   local result=waitFor(function() return receipt(paidPending) end,40,token)
+   need(result,"Resultado/consumo nao confirmado. Confira a Forge antes de retomar.")
+   task.wait(.6);guard(token)
+   d=detail(s)
+   need(d and d.name==fresh.name,"Peca nao confirmou apos reforge")
+   paidPending=nil
+   log(s[2].." | "..d.bonus.." | gastos "..(initial-(cash() or initial)))
+  end
+  closeModal(token)
+  complete=complete+1
+  log("OK "..complete.."/8 | "..s[2].." | DAMAGE +4% PERFECT")
+ end
+ log("Concluido: 8/8 DAMAGE +4% PERFECT")
+end
+start.Activated:Connect(function()
+ if running then running=false;serial=serial+1;start.Text="INICIAR";log("Pausado. Lote enviado pode terminar.");return end
+ running=true;serial=serial+1;local token=serial;start.Text="PAUSAR"
+ task.spawn(function()
+  local ok,err=pcall(run,token)
+  if token~=serial then return end
+  running=false;start.Text="INICIAR"
+  if not ok then log("PAUSADO | "..tostring(err)) end
+ end)
+end)
+copy.Activated:Connect(function()
+ if type(setclipboard)=="function" then setclipboard(table.concat(logs,"\n"));copy.Text="COPIADO" end
+end)
+env.SOV_REFORGE_STOP=function()
+ alive=false;running=false;serial=serial+1
+ if gui.Parent then gui:Destroy() end
+end
+exit.Activated:Connect(env.SOV_REFORGE_STOP)
+log("Abra a Forge | oito pecas | somente DAMAGE PERFECT")
