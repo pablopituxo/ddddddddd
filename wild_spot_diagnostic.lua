@@ -1,4 +1,4 @@
--- Sovereigns WILD Marker Diagnostic v1.2 | hover-only; no GO or movement
+-- Sovereigns WILD Marker Diagnostic v1.3 | select WILD cards; no GO or movement
 local EXPECTED={"AGUMON","AIRDRAMON","ANGEMON","ANGEWOMON","ANKYLOMON","ANTYLAMON","ASTAMON","BAOHUCKMON","BARBAMONX","BEELZEMONX","BELPHEMONSLEEPMODE","BETAMON","BIRDRAMON","BLACKGARURUMON","BLACKGREYMON","BLACKMETALGREYMON","CHIRINMON","CRESCEMON","CYBERDRAMON","DEVIDRAMON","DOKUGUMON","DYNASMON","ELECMON","EXVEEMON","GABUMON","GALLANTMONX","GAOGAMON","GAOMON","GARGOMON","GARUDAMON","GATOMON","GIGASEADRAMON","GINRYUMON","GOMAMON","GRANDISKUWAGAMON","GRANKUWAGAMON","GRAPLEOMON","GROWLMON","GUILMON","GULFMON","HACKMON","HISYARYUMON","HOUOUMON","IKKAKUMON","IMPMON","KABUTERIMON","KODOKUGUMON","KUDAMON","LEKISMON","LEOMON","LEOPARDMONX","LOPMON","LUNAMON","MACHGAOGAMON","MAGNAANGEMON","MAGNADRAMON","MAGNAMONX","MEGADRAMON","MEGAKABUTERIMON","MEGASEADRAMON","MEGIDRAMONX","MEPHISTOMON","METALGARURUMONX","METALGREYMON","METALSEADRAMON","OPHANIMON","OURYUMON","PAILDRAMON","PORCUPAMON","RAPIDMON","REPPAMON","SEADRAMON","SERAPHIMON","SHADOWWEREGARURUMON","SHAKKOUMON","SILPHYMON","SLEIPMONX","STINGMON","STRIKEDRAMON","TENTOMON","TERRIERMON","TURUIEMON","VEEMON","WARGREYMONX","WEREGARURUMON","WIZARDMON","WORMMON","ZUDOMON"}
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
@@ -62,7 +62,8 @@ local function collect(canvas)
  local markers={}
  for _,v in ipairs(canvas:GetDescendants()) do
   if v:IsA("GuiObject") and v.Name=="WildSpot" and visible(v) then
-   markers[#markers+1]={key=ucoord(v),object=v}
+   local u=v.Position
+   markers[#markers+1]={key=ucoord(v),object=v,u=u.X.Scale,v=u.Y.Scale,ox=u.X.Offset,oy=u.Y.Offset}
   end
  end
  table.sort(markers,function(a,b) return a.key<b.key end)
@@ -103,38 +104,102 @@ local function mapReference(map,canvas)
   end
  end
 end
--- Only hover signals. Never activate or click any map button, including GO.
-local function hoverSignals(row,enter)
- if type(firesignal)~="function" or not row then return false end
- local ok=false
- local function emit(v)
-  if not v:IsA("GuiObject") or not visible(v) then return end
-  local passed=pcall(function()
-   if enter then firesignal(v.MouseEnter,v.AbsolutePosition.X+5,v.AbsolutePosition.Y+5)
-   else firesignal(v.MouseLeave,v.AbsolutePosition.X+5,v.AbsolutePosition.Y+5) end
-  end)
-  ok=ok or passed
+-- The WILD card and its GO are separate. Never invoke the GO button.
+local function isGo(v)
+ return v and (norm(v.Name)=="GO" or (v:IsA("TextButton") and norm(v.Text)=="GO"))
+end
+local function titleOf(info)
+ for _,v in ipairs(info.row:GetDescendants()) do
+  if (v:IsA("TextLabel") or v:IsA("TextButton")) and visible(v) and norm(v.Text)==info.key then return v end
  end
- emit(row)
- local n=0
- for _,v in ipairs(row:GetDescendants()) do
-  if n>=10 then break end
-  if v:IsA("GuiObject") and norm(v.Name)~="GO" and (not v:IsA("TextButton") or norm(v.Text)~="GO") then
-   n=n+1;emit(v)
+end
+local function cardButton(info)
+ local title=titleOf(info)
+ local v=title
+ while v do
+  if isGo(v) then return nil end
+  if v:IsA("GuiButton") and visible(v) then return v end
+  if v==info.row then break end
+  v=v.Parent
+ end
+ if info.row:IsA("GuiButton") and not isGo(info.row) then return info.row end
+end
+local function selected(canvas,k)
+ for _,v in ipairs(canvas:GetDescendants()) do
+  if (v:IsA("TextLabel") or v:IsA("TextButton")) and visible(v) and norm(v.Text)==k then return true end
+ end
+ return false
+end
+local function contains(v,x,y)
+ local p,s=v.AbsolutePosition,v.AbsoluteSize
+ return x>=p.X and x<=p.X+s.X and y>=p.Y and y<=p.Y+s.Y
+end
+local function clickTitle(info,list,method)
+ local b=cardButton(info)
+ if method<=2 and b and type(firesignal)=="function" then
+  return pcall(function()
+   if method==1 then firesignal(b.Activated,nil,1) else firesignal(b.MouseButton1Click) end
+  end)
+ end
+ if method==3 and b and type(getconnections)=="function" then
+  -- Same non-GO card selection approach used by the Seal catalog scanner.
+  local did=false
+  for _,signal in ipairs({b.Activated,b.MouseButton1Click}) do
+   local ok,connections=pcall(getconnections,signal)
+   if ok then
+    for _,con in ipairs(connections or {}) do
+     if type(con.Function)=="function" then
+      local called=pcall(con.Function);did=did or called
+     end
+    end
+   end
+   if did then return true end
+  end
+  return false
+ end
+ if method~=4 or not VIM then return false end
+ local title=titleOf(info)
+ if not title then return false end
+ local a,s=title.AbsolutePosition,title.AbsoluteSize
+ local x,y=a.X+math.min(s.X*.35,50),a.Y+s.Y*.5
+ if not contains(list,x,y) or not contains(info.row,x,y) then return false end
+ for _,v in ipairs(info.row:GetDescendants()) do
+  if v:IsA("GuiObject") and visible(v) and isGo(v) and contains(v,x,y) then return false end
+ end
+ -- Do not click through another UI overlay or a different row.
+ local ok,hit=pcall(function() return PG:GetGuiObjectsAtPosition(x,y) end)
+ if not ok or #hit==0 then return false end
+ local top=hit[1]
+ if top~=info.row and not top:IsDescendantOf(info.row) then return false end
+ if isGo(top) then return false end
+ local sg=title:FindFirstAncestorOfClass("ScreenGui")
+ if sg and not sg.IgnoreGuiInset then
+  local inset=game:GetService("GuiService"):GetGuiInset();x=x+inset.X;y=y+inset.Y
+ end
+ return pcall(function()
+  VIM:SendMouseButtonEvent(x,y,0,true,game,0);task.wait(.06)
+  VIM:SendMouseButtonEvent(x,y,0,false,game,0)
+ end)
+end
+local function mapCalibration(canvas)
+ local w,p=currentWorld()
+ if not p or w=="UNKNOWN" then return nil end
+ local size,offset=w=="VERDANDI" and 3000 or 12000,w=="VERDANDI" and -16000 or 0
+ local u,v=.5+(p.X-offset)/size,.5+p.Z/size
+ -- Verify the expected transform against the actual player icon (ImageLabel).
+ for _,obj in ipairs(canvas:GetChildren()) do
+  if obj:IsA("ImageLabel") and visible(obj) then
+   local q=obj.Position
+   if q.X.Offset==0 and q.Y.Offset==0 and math.abs(q.X.Scale-u)<.004 and math.abs(q.Y.Scale-v)<.004 then
+    return {world=w,size=size,offset=offset}
+   end
   end
  end
- return ok
 end
-local function cursor(v)
- if not VIM or not v then return false end
- return pcall(function()
-  local abs=v.AbsolutePosition
-  local sg=v:FindFirstAncestorOfClass("ScreenGui")
-  if sg and not sg.IgnoreGuiInset then abs=abs+game:GetService("GuiService"):GetGuiInset() end
-  local x=abs.X+math.min(20,v.AbsoluteSize.X/2)
-  local y=abs.Y+v.AbsoluteSize.Y/2
-  VIM:SendMouseMoveEvent(x,y,game)
- end)
+local function toXZ(marker,cal)
+ if not cal or marker.ox~=0 or marker.oy~=0 then return nil end
+ if marker.u<0 or marker.u>1 or marker.v<0 or marker.v>1 then return nil end
+ return cal.offset+(marker.u-.5)*cal.size,(marker.v-.5)*cal.size
 end
 local function reveal(list,row)
  if list:IsA("ScrollingFrame") then
@@ -150,13 +215,13 @@ local old=PG:FindFirstChild("SovereignsWildDiagnostic")
 if old then old:Destroy() end
 local gui=Instance.new("ScreenGui",PG);gui.Name="SovereignsWildDiagnostic";gui.ResetOnSpawn=false;gui.DisplayOrder=500
 local frame=Instance.new("Frame",gui)
-frame.AnchorPoint=Vector2.new(1,1);frame.Position=UDim2.new(1,-12,1,-90);frame.Size=UDim2.fromOffset(292,125)
+frame.AnchorPoint=Vector2.new(0,1);frame.Position=UDim2.new(0,12,1,-90);frame.Size=UDim2.fromOffset(292,125)
 frame.BackgroundColor3=Color3.fromRGB(17,23,36);frame.BorderSizePixel=0
 Instance.new("UICorner",frame).CornerRadius=UDim.new(0,12)
 local label=Instance.new("TextLabel",frame)
 label.Size=UDim2.new(1,-18,0,66);label.Position=UDim2.fromOffset(9,6);label.BackgroundTransparency=1
 label.TextColor3=Color3.fromRGB(235,241,251);label.Font=Enum.Font.GothamMedium;label.TextSize=13;label.TextWrapped=true
-label.Text="WILD MARCADORES v1.2\nAbra MAP > WILD e clique em iniciar."
+label.Text="WILD MARCADORES v1.3\nAbra MAP > WILD e clique em iniciar."
 local function button(title,x,w,color)
  local b=Instance.new("TextButton",frame)
  b.Text=title;b.Size=UDim2.fromOffset(w,36);b.Position=UDim2.fromOffset(x,77)
@@ -173,6 +238,8 @@ local function run()
  local map,list,canvas=getMap()
  if not map then note("ERRO | Abra o mapa na aba WILD antes de iniciar.");return end
  mapReference(map,canvas)
+ local cal=mapCalibration(canvas)
+ if cal then note("CALIBRATION | "..cal.world.." | size="..cal.size.." | originX="..cal.offset) else note("CALIBRATION | NAO CONFIRMADA; UV apenas") end
  local rows,duplicates={},{}
  for _,row in ipairs(list:GetChildren()) do
   local info=rowInfo(row)
@@ -184,39 +251,48 @@ local function run()
  table.sort(rows,function(a,b) return a.row.AbsolutePosition.Y<b.row.AbsolutePosition.Y end)
  note("WILD_ROWS_VISIVEIS | "..#rows)
  if #rows==0 then note("ERRO | nenhuma especie visivel; selecione WILD");return end
- local prev
  local saved=list:IsA("ScrollingFrame") and list.CanvasPosition or nil
  local confirmed,partial,failed=0,0,0
  for i,info in ipairs(rows) do
   if not active or not gui.Parent or not visible(map) then break end
   label.Text=string.format("Mapeando %d/%d • %s\nConfirmados: %d",i,#rows,info.key,confirmed)
-  if prev then hoverSignals(prev,false) end
-  cursor(canvas);task.wait(.16)
   reveal(list,info.row)
   local baseline=collect(canvas)
-  hoverSignals(info.row,true);task.wait(.22)
-  local markers=collect(canvas)
-  if #markers==0 or not changed(baseline,markers) then
-   cursor(info.row);task.wait(.32);markers=collect(canvas)
+  local markers=baseline
+  local verified=selected(canvas,info.key)
+  local methodUsed=verified and 0 or -1
+  if not verified then
+   for method=1,4 do
+    if not active or not visible(map) then break end
+    if clickTitle(info,list,method) then
+     task.wait(.23)
+     markers=collect(canvas)
+     verified=selected(canvas,info.key)
+     if verified or (#markers>0 and changed(baseline,markers)) then methodUsed=method;break end
+    end
+   end
   end
-  local fresh=changed(baseline,markers) or #baseline==0
+  local fresh=verified or (methodUsed>0 and changed(baseline,markers))
   local status
   if #markers==info.count and fresh then status="COUNT_MATCH";confirmed=confirmed+1
   elseif #markers>0 and fresh then status="PARTIAL";partial=partial+1
   else status="UNCONFIRMED";failed=failed+1 end
-  note("ROW | "..info.key.." | "..info.count.." | "..#markers.." | "..status.." | "..info.detail)
+  note("ROW | "..info.key.." | "..info.count.." | "..#markers.." | "..status.." | select="..tostring(verified).." | method="..methodUsed.." | "..info.detail)
   if status~="UNCONFIRMED" then
-   for _,p in ipairs(markers) do note("WILD_UV | "..info.key.." | "..p.key.." | "..status) end
+   local layer=(info.detail:find("THE UNDERNET",1,true) or info.detail:find("IN CAVES",1,true)) and "MAY_INCLUDE_CAVE" or "Y_UNKNOWN"
+   for _,p in ipairs(markers) do
+    note("WILD_UV | "..info.key.." | "..p.key.." | "..status)
+    local x,z=toXZ(p,cal)
+    if x then note(string.format("WILD_XZ | %s | %.2f | %.2f | %s | %s | %s",info.key,x,z,cal.world,layer,status)) end
+   end
   end
-  prev=info.row
  end
- if prev then hoverSignals(prev,false) end
  if saved and list.Parent then list.CanvasPosition=saved end
  note(string.format("SUMMARY | count_match=%d | partial=%d | unconfirmed=%d",confirmed,partial,failed))
 end
 start.Activated:Connect(function()
  if busy then active=false;return end
- lines={"=== SOVEREIGNS WILD MARKERS V1.2 ===","WILD_UV = SPECIES | X_SCALE | Y_SCALE | X_OFFSET | Y_OFFSET | STATUS. Coordenadas da UI, nao XYZ.","COUNT_MATCH confirma o numero de marcadores exibidos apos hover, nao a altura nem a posicao de farm.","Nenhum GO, click de viagem, ataque ou movimento do personagem."}
+ lines={"=== SOVEREIGNS WILD MARKERS V1.3 ===","WILD_UV = SPECIES | X_SCALE | Y_SCALE | X_OFFSET | Y_OFFSET | STATUS. Coordenadas da UI, nao XYZ.","COUNT_MATCH confirma o numero de marcadores apos selecao; WILD_XZ usa calibracao pelo icone do jogador; Y desconhecido.","Nenhum GO, click de viagem, ataque ou movimento do personagem."}
  busy=true;active=true;start.Text="PARAR SCAN"
  task.spawn(function()
   local ok,err=pcall(run)
