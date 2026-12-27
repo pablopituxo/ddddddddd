@@ -1,4 +1,4 @@
--- Auto Reforge 0.2 - UI only, equipped Omnimon X pieces.
+-- Auto Reforge 0.3 - UI only, equipped Omnimon X pieces.
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local env=(getgenv and getgenv()) or _G
@@ -25,7 +25,7 @@ local function mk(class,text,x,y,w,h)
  Instance.new("UICorner",v)
  return v
 end
-local title=mk("TextLabel","REFORGE V0.2 | DAMAGE PERFECT",8,6,274,25)
+local title=mk("TextLabel","REFORGE V0.3 | DAMAGE PERFECT",8,6,274,25)
 title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
 local exit=mk("TextButton","X",282,6,30,25)
 local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
@@ -66,10 +66,13 @@ end
 local function unique(list)
  if #list==1 then return list[1] end
 end
+local function isButton(v)
+ return v and (v.ClassName=="TextButton" or v.ClassName=="ImageButton")
+end
 local function button(root,text,direct)
  local list={}
  for _,v in ipairs(labels(root,direct)) do
-  if v:IsA("GuiButton") and txt(v)==text then list[#list+1]=v end
+  if isButton(v) and txt(v)==text then list[#list+1]=v end
  end
  return unique(list)
 end
@@ -77,51 +80,71 @@ local mainCache
 local forgeReason="GearUI nao encontrada"
 local function slotButton(root,name)
  if not root then return nil end
- for _,v in ipairs(root:GetChildren()) do
-  if v.Name==name and v:IsA("GuiButton") and vis(v) then return v end
+ local category
+ for _,s in ipairs(slots) do if s[1]==name then category=s[2];break end end
+ if not category then return nil end
+ local named,byLabel={},{}
+ for _,v in ipairs(root:GetDescendants()) do
+  if isButton(v) and vis(v) then
+   local identified=false
+   for _,l in ipairs(labels(v,true)) do
+    if txt(l)==category then identified=true;break end
+   end
+   if identified then
+    byLabel[#byLabel+1]=v
+    if v.Name==name then named[#named+1]=v end
+   end
+  end
  end
+ return unique(named) or unique(byLabel)
 end
 local function forgeTitle(v)
- return v:IsA("TextLabel") and txt(v):find("CINDERFORGE FORGE",1,true)~=nil
+ return v.ClassName=="TextLabel" and txt(v):find("CINDERFORGE FORGE",1,true)~=nil
 end
 local function forgePanel(p)
  if not p or not vis(p) then return false end
- local title=false
  for _,v in ipairs(p:GetChildren()) do
-  if forgeTitle(v) and vis(v) then title=true;break end
+  if forgeTitle(v) and vis(v) then return true end
  end
- if not title then return false end
- for _,s in ipairs(slots) do
-  if not slotButton(p,s[1]) then
-   forgeReason="Titulo encontrado; slot ausente/invisivel: "..s[1]
-   return false
-  end
- end
- return true
+ return false
 end
 local function main()
  if forgePanel(mainCache) then return mainCache end
  mainCache=nil
- local roots=0
- local titles=0
- -- Select the actual visible panel by its title, not the first GearUI/Head
- -- instance (Roblox permits multiple siblings with the same name).
+ local roots,titles=0,0
  for _,g in ipairs(PG:GetChildren()) do
   if g.Name=="GearUI" then
    roots=roots+1
    for _,v in ipairs(g:GetDescendants()) do
     if forgeTitle(v) then
      titles=titles+1
-     local p=v.Parent
-     if forgePanel(p) then mainCache=p;return p end
-     if not vis(v) then forgeReason="Titulo existe, mas nao esta visivel" end
+     if forgePanel(v.Parent) then mainCache=v.Parent;return mainCache end
     end
    end
   end
  end
  if roots==0 then forgeReason="GearUI nao encontrada"
- elseif titles==0 then forgeReason="GearUI encontrada, titulo CINDERFORGE FORGE ausente" end
+ elseif titles==0 then forgeReason="GearUI encontrada, titulo CINDERFORGE FORGE ausente"
+ else forgeReason="Titulo existe, mas nao esta visivel" end
  return nil
+end
+local function reportSlots(panel)
+ local found=0
+ for _,s in ipairs(slots) do
+  local b=slotButton(panel,s[1])
+  if b then
+   found=found+1
+   log("SLOT OK | "..s[2].." | "..b:GetFullName())
+  else
+   log("SLOT AUSENTE | "..s[2])
+   for _,v in ipairs(panel:GetDescendants()) do
+    if v.Name==s[1] or (v.ClassName=="TextLabel" and txt(v)==s[2]) then
+     log("  CANDIDATO | "..v:GetFullName().." | "..v.ClassName.." | vis="..tostring(vis(v)))
+    end
+   end
+  end
+ end
+ return found
 end
 local function modal()
  local m=main();local r=m and m:FindFirstChild("ReforgeBonuses")
@@ -142,7 +165,7 @@ end
 local VIM
 pcall(function() VIM=game:GetService("VirtualInputManager") end)
 local function click(b,method)
- if not b or not b:IsA("GuiButton") or not vis(b) then return false end
+ if not b or not isButton(b) or not vis(b) then return false end
  if method==1 or method==2 then
   if type(firesignal)~="function" then return false end
   return pcall(function()
@@ -201,7 +224,7 @@ local function wornRow(s)
  for _,scroll in ipairs(m:GetChildren()) do
   if scroll:IsA("ScrollingFrame") and vis(scroll) then
    for _,row in ipairs(scroll:GetChildren()) do
-    if row:IsA("GuiButton") and vis(row) then
+    if isButton(row) and vis(row) then
      local title,bonus,worn
      for _,l in ipairs(labels(row,false)) do
       local t=txt(l)
@@ -345,6 +368,8 @@ local function run(token)
  local panel=main()
  need(panel,"Forge nao confirmada | "..forgeReason)
  log("FORGE OK | "..panel:GetFullName())
+ closeModal(token)
+ need(reportSlots(panel)==#slots,"Slots nao confirmados; copie o log")
  if paidPending then
   need(waitFor(function() return receipt(paidPending) end,40,token),"Lote anterior pendente. Confira o resultado na Forge.")
   paidPending=nil
