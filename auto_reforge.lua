@@ -1,4 +1,4 @@
--- Auto Reforge 0.5 - UI only, equipped Omnimon X pieces.
+-- Auto Reforge 0.6 - UI only, equipped Omnimon X pieces.
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local env=(getgenv and getgenv()) or _G
@@ -25,7 +25,7 @@ local function mk(class,text,x,y,w,h)
  Instance.new("UICorner",v)
  return v
 end
-local title=mk("TextLabel","REFORGE V0.5 | DAMAGE PERFECT",8,6,274,25)
+local title=mk("TextLabel","REFORGE V0.6 | DAMAGE PERFECT",8,6,274,25)
 title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
 local exit=mk("TextButton","X",282,6,30,25)
 local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
@@ -468,11 +468,72 @@ local function finishedNotice()
   if t:find("NOTHING YOU PICKED IN ",1,true) and t:find("SPINS",1,true) then return true end
  end
 end
-local function receipt(p)
+-- The server can require explicit consent before replacing a rare bonus.
+-- Locate only that exact confirmation dialog, not the underlying Forge.
+local function rerollPrompt()
+ local matches={}
+ local seen={}
+ for _,l in ipairs(labels(PG,false)) do
+  if l.ClassName=="TextLabel" and txt(l)=="ARE YOU SURE YOU WANT TO REROLL THIS?" then
+   local p=l.Parent
+   local found=false
+   while p and p~=PG do
+    local reroll=button(p,"REROLL",false)
+    local keep=button(p,"KEEP IT",false)
+    if reroll and keep then
+     local bonuses={}
+     for _,v in ipairs(labels(p,false)) do
+      local t=txt(v)
+      if v.ClassName=="TextLabel" and t:match("^BONUS [+-]%d") then
+       bonuses[#bonuses+1]=t
+      end
+     end
+     local bonus=unique(bonuses)
+     need(bonus,"Confirmacao REROLL: bonus nao identificado de forma unica")
+     if not seen[p] then
+      matches[#matches+1]={root=p,bonus=bonus,reroll=reroll,keep=keep}
+      seen[p]=true
+     end
+     found=true
+     break
+    end
+    p=p.Parent
+   end
+   need(found,"Confirmacao REROLL: botoes nao identificados")
+  end
+ end
+ need(#matches<=1,"Mais de uma confirmacao REROLL visivel")
+ return matches[1]
+end
+local function handlePrompt(p,dialog,token)
+ local prior=p.prompt
+ if prior and prior.root==dialog.root and prior.bonus==dialog.bonus then
+  -- Already sent once. Never repeat an uncertain paid confirmation.
+  return
+ end
+ local piece=detail(p.slot)
+ need(piece and piece.name==p.name,"Confirmacao REROLL: peca nao confirmada")
+ local isGoal=perfect(dialog.bonus)
+ if not isGoal then
+  local now=cash()
+  need(now and now-p.keep>=100000,"Reserva insuficiente para confirmar REROLL")
+  need(selectionCount()==1,"Filtro exclusivo nao confirmado no REROLL")
+ end
+ log("CONFIRMACAO | "..p.slot[2].." | "..dialog.bonus.." | "..(isGoal and "KEEP IT" or "REROLL"))
+ guard(token)
+ p.prompt={root=dialog.root,bonus=dialog.bonus}
+ if isGoal then p.kept=true end
+ need(click(isGoal and dialog.keep or dialog.reroll,p.method),"Clique da confirmacao nao enviado")
+end
+local function receipt(p,token)
+ local dialog=rerollPrompt()
+ if dialog then handlePrompt(p,dialog,token);return end
+ p.prompt=nil
  local after=cash()
  local piece=detail(p.slot)
- if after and after<p.before and piece and piece.name==p.name
-  and (piece.perfect or finishedNotice()) then return piece end
+ if after and piece and piece.name==p.name
+  and ((piece.perfect and (after<p.before or p.kept))
+   or (after<p.before and finishedNotice())) then return piece end
 end
 local function run(token)
  local keep=tonumber((reserve.Text:gsub(",","")))
@@ -482,9 +543,10 @@ local function run(token)
  need(panel,"Forge nao confirmada | "..forgeReason)
  log("FORGE OK | "..panel:GetFullName())
  if paidPending then
-  need(waitFor(function() return receipt(paidPending) end,40,token),"Lote anterior pendente. Confira o resultado na Forge.")
+  need(waitFor(function() return receipt(paidPending,token) end,60,token),"Lote anterior pendente. Confira o resultado na Forge.")
   paidPending=nil
  end
+ need(not rerollPrompt(),"Ha uma confirmacao anterior aberta. Escolha KEEP IT antes de iniciar.")
  closeModal(token)
  panel=waitFor(main,3,token)
  need(panel,"Forge nao confirmou apos fechar bonus")
@@ -514,9 +576,9 @@ local function run(token)
    -- Exactly one paid click. A timeout pauses, never retries an uncertain purchase.
    need(method==1 or method==2,"Clique pago seguro indisponivel; nao gastei Bits")
    guard(token)
-   paidPending={slot=s,before=before,name=d.name}
+   paidPending={slot=s,before=before,name=d.name,method=method,keep=keep}
    need(click(b,method),"Clique pago nao confirmado")
-   local result=waitFor(function() return receipt(paidPending) end,40,token)
+   local result=waitFor(function() return receipt(paidPending,token) end,60,token)
    need(result,"Resultado/consumo nao confirmado. Confira a Forge antes de retomar.")
    task.wait(.6);guard(token)
    d=detail(s)
