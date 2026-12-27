@@ -372,6 +372,55 @@ SPOT | SLEIPMONX | VERDANDISERVER | -15805.40 | 142.17 | -633.80 | 3 | SEAL
 SPOT | SLEIPMONX | VERDANDISERVER | -15830.10 | 153.20 | -636.32 | 2 | SEAL
 SPOT | SLEIPMONX | VERDANDISERVER | -15835.06 | 161.94 | -605.86 | 2 | SEAL
 ]=]
+-- Only calibrated markers for the original 20 outstanding species. XZ is a search hint, never a measured center.
+local ATLAS_SITES={
+ {w="BASE",x=-5070,z=-582,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-4962,z=-853,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-4778,z=-584,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-3074,z=343,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-3058,z=100,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-2982,z=517,layer="BASE",tab="TOWNS",wp="PETALFALL VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=-1267,z=-4526,layer="BASE",tab="TOWNS",wp="HEARTHFROST VILLAGE",keys={"CHIRINMON"}},
+ {w="BASE",x=-574,z=-4652,layer="BASE",tab="TOWNS",wp="HEARTHFROST VILLAGE",keys={"CHIRINMON"}},
+ {w="BASE",x=1739,z=-1959,layer="BASE",tab="TOWNS",wp="CINDERFORGE VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=1912,z=-1830,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=1933,z=-2385,layer="BASE",tab="TOWNS",wp="CINDERFORGE VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=2615,z=1686,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"REPPAMON"}},
+ {w="BASE",x=2754,z=1515,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"REPPAMON"}},
+ {w="BASE",x=3109,z=3075,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=3429,z=-200,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=3488,z=3121,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=3634,z=11,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=3637,z=4609,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"REPPAMON"}},
+ {w="BASE",x=3658,z=4741,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"REPPAMON"}},
+ {w="BASE",x=3947,z=4563,layer="BASE",tab="TOWNS",wp="SANDSONG VILLAGE",keys={"REPPAMON"}},
+ {w="BASE",x=3975,z=557,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=4050,z=-299,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=4164,z=549,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="BASE",x=4755,z=328,layer="BASE",tab="TOWNS",wp="HIVEWOOD VILLAGE",keys={"LEOMON"}},
+ {w="VERDANDI",x=-17200,z=-1180,layer="SURFACE",tab="AREAS",wp="SHATTERED SPIRES",keys={"BIRDRAMON","GARUDAMON","MAGNADRAMON","METALGARURUMONX","STRIKEDRAMON","WARGREYMONX"}},
+ {w="VERDANDI",x=-17180,z=800,layer="SURFACE",tab="AREAS",wp="BLACKMIRE",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-17100,z=-870,layer="CAVE",tab="UNDERNET",wp="THE MAW",keys={"METALGARURUMONX"}},
+ {w="VERDANDI",x=-17096,z=-766,layer="SURFACE",tab="AREAS",wp="SHATTERED SPIRES",keys={"BIRDRAMON","GARUDAMON","MAGNADRAMON","METALGARURUMONX","STRIKEDRAMON","WARGREYMONX"}},
+ {w="VERDANDI",x=-17040,z=-1080,layer="CAVE",tab="UNDERNET",wp="THE MAW",keys={"METALGARURUMONX"}},
+ {w="VERDANDI",x=-16980,z=980,layer="SURFACE",tab="AREAS",wp="BLACKMIRE",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-16900,z=600,layer="CAVE",tab="UNDERNET",wp="THE WEB",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-16830,z=-1040,layer="CAVE",tab="UNDERNET",wp="THE MAW",keys={"METALGARURUMONX"}},
+ {w="VERDANDI",x=-16820,z=690,layer="CAVE",tab="UNDERNET",wp="THE WEB",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-16800,z=1150,layer="SURFACE",tab="AREAS",wp="BLACKMIRE",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-16760,z=-1120,layer="SURFACE",tab="AREAS",wp="SHATTERED SPIRES",keys={"BIRDRAMON","GARUDAMON","MAGNADRAMON","METALGARURUMONX","STRIKEDRAMON","WARGREYMONX"}},
+ {w="VERDANDI",x=-16720,z=780,layer="CAVE",tab="UNDERNET",wp="THE WEB",keys={"DOKUGUMON"}},
+ {w="VERDANDI",x=-16693,z=-48,layer="CAVE",tab="UNDERNET",wp="CACHE LAKE",keys={"GRANDISKUWAGAMON"}},
+ {w="VERDANDI",x=-16600,z=-150,layer="CAVE",tab="UNDERNET",wp="CACHE LAKE",keys={"GRANDISKUWAGAMON"}},
+ {w="VERDANDI",x=-16500,z=-240,layer="CAVE",tab="UNDERNET",wp="CACHE LAKE",keys={"GRANDISKUWAGAMON"}},
+ {w="VERDANDI",x=-16340,z=-330,layer="CAVE",tab="UNDERNET",wp="CACHE LAKE",keys={"METALSEADRAMON"}},
+ {w="VERDANDI",x=-16200,z=-620,layer="SURFACE",tab="AREAS",wp="KNIGHT'S SUMMIT",keys={"OURYUMON","SLEIPMONX"}},
+ {w="VERDANDI",x=-15960,z=-330,layer="CAVE",tab="UNDERNET",wp="CACHE LAKE",keys={"METALSEADRAMON"}},
+ {w="VERDANDI",x=-15800,z=-620,layer="SURFACE",tab="AREAS",wp="KNIGHT'S SUMMIT",keys={"OURYUMON","SLEIPMONX"}},
+ {w="VERDANDI",x=-15570,z=200,layer="SURFACE",tab="AREAS",wp="DRIFTING RUINS",keys={"ANGEMON","ANGEWOMON","HISYARYUMON","MAGNAANGEMON","SHAKKOUMON","WIZARDMON"}},
+ {w="VERDANDI",x=-15480,z=-80,layer="SURFACE",tab="AREAS",wp="DRIFTING RUINS",keys={"ANGEMON","ANGEWOMON","HISYARYUMON","MAGNAANGEMON","SHAKKOUMON","WIZARDMON"}},
+ {w="VERDANDI",x=-15300,z=120,layer="SURFACE",tab="AREAS",wp="DRIFTING RUINS",keys={"ANGEMON","ANGEWOMON","HISYARYUMON","MAGNAANGEMON","SHAKKOUMON","WIZARDMON"}},
+}
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local VIM
@@ -558,6 +607,7 @@ local function record(k,r,p,n,radius,floor)
  local list=byRegion[r] or {};byRegion[r]=list
  local best={p=p,n=n,radius=radius,floor=floor}
  local function better(a,b)
+  if targets[k] and a.floor~=b.floor then return a.floor end
   return a.n>b.n or (a.n==b.n and ((a.floor and not b.floor) or (a.floor==b.floor and a.radius<b.radius)))
  end
  -- Merge repeated observations of the same neighbourhood without ever
@@ -600,10 +650,50 @@ local function seed()
   if expected[k] and regions[r] and x and y and z then legacyHints[#legacyHints+1]={key=k,region=r,p=Vector3.new(x,y,z)} end
  end
 end
+-- Match each measured center to its nearest compatible marker, not multiple nearby markers.
+local function siteLayer(site,r,p)
+ if world(p)~=site.w then return false end
+ if site.layer=="CAVE" then return r=="VERDANDIDEPTHS" and p.Y<0 end
+ if site.layer=="SURFACE" then return r=="VERDANDISERVER" and p.Y>=0 end
+ return regions[r] and not r:find("VERDANDI",1,true)
+end
+local function siteDistance(site,p)
+ return math.sqrt((site.x-p.X)^2+(site.z-p.Z)^2)
+end
+local function siteHasCenter(k,site)
+ for r,list in pairs(spots[k] or {}) do
+  for _,sp in ipairs(list) do
+   if sp.floor and siteLayer(site,r,sp.p) then
+    local d=siteDistance(site,sp.p)
+    if d<=100 then
+     local nearest,best=nil,101
+     for _,other in ipairs(ATLAS_SITES) do
+      if siteLayer(other,r,sp.p) then
+       for _,key in ipairs(other.keys) do
+        if key==k then
+         local nd=siteDistance(other,sp.p)
+         if nd<best then nearest,best=other,nd end
+        end
+       end
+      end
+     end
+     if nearest==site then return true end
+    end
+   end
+  end
+ end
+ return false
+end
+local function sitePending(site)
+ local pending=0
+ for _,k in ipairs(site.keys) do if not siteHasCenter(k,site) then pending=pending+1 end end
+ return pending
+end
 local function prepareTargets()
- local f,_,_,seen=totals()
- initialFound=f;targets={};coverageVisited={}
- for _,k in ipairs(EXPECTED) do if not seen[k] then targets[k]=true end end
+ initialFound=totals();targets={};coverageVisited={}
+ for _,site in ipairs(ATLAS_SITES) do
+  for _,k in ipairs(site.keys) do if not siteHasCenter(k,site) then targets[k]=true end end
+ end
 end
 local function regionNeeded(r)
  for k in pairs(targets) do
@@ -1052,7 +1142,7 @@ local function go(tab,title)
    local blocked=false
    local arrived=waitFor(function()
     local p=pos()
-    if p and world(p)==world(before) and (flatDist(p,before)>45 or ((tab=="UNDERNET" or tab=="WILD") and math.abs(p.Y-before.Y)>45)) then return true end
+    if p and world(p)==world(before) and (flatDist(p,before)>45 or (world(before)=="VERDANDI" and math.abs(p.Y-before.Y)>45)) then return true end
     if combatFlag() then blocked=true;return true end
    end,5)
    closeMap()
@@ -1134,7 +1224,7 @@ local function stopWalk()
 end
 -- Bounded physical survey of documented model locations, not random map probes.
 -- Known positions from previous scans serve only as exploration anchors.
-local function pathSegment(goal,region,tolerance,timeout,stopCheck)
+local function pathSegment(goal,region,tolerance,timeout,stopCheck,layer)
  if stopCheck and stopCheck() then stopWalk();return true end
  local p=pos();local c=P.Character;local h=c and c:FindFirstChildOfClass("Humanoid")
  if not p or not h or h.Health<=0 then return false end
@@ -1145,9 +1235,14 @@ local function pathSegment(goal,region,tolerance,timeout,stopCheck)
   local rp=RaycastParams.new();rp.FilterType=Enum.RaycastFilterType.Exclude
   rp.FilterDescendantsInstances={c}
   rp.RespectCanCollide=true
-  return workspace:Raycast(near+Vector3.new(0,65,0),Vector3.new(0,-130,0),rp)
+  local underground=layer=="CAVE" or (world(p)=="VERDANDI" and p.Y<0)
+  local up,down=65,130
+  if underground then up,down=20,65 end
+  return workspace:Raycast(near+Vector3.new(0,up,0),Vector3.new(0,-down,0),rp)
  end)
  if not ok or not hit or hit.Normal.Y<.55 then return false end
+ if layer=="CAVE" and hit.Position.Y>=0 then return false end
+ if layer=="SURFACE" and hit.Position.Y<0 then return false end
  local origin=p
  local success,path=pcall(function()
   local pf=game:GetService("PathfindingService"):CreatePath({AgentRadius=3,AgentHeight=8,AgentCanJump=true,WaypointSpacing=12})
@@ -1432,43 +1527,101 @@ local function searchWild(k,info,w)
   end
  end
 end
+local function playerLayer(site,p)
+ return p and world(p)==site.w and (site.layer=="BASE" or (site.layer=="CAVE" and p.Y<0) or (site.layer=="SURFACE" and p.Y>=0))
+end
+local function visitSite(site)
+ if sitePending(site)==0 then return true end
+ -- The atlas only gives XZ. Walk along real floors in bounded segments.
+ local name=table.concat(site.keys,",")
+ for step=1,24 do
+  check()
+  if sitePending(site)==0 then return true end
+  local p=pos()
+  if not playerLayer(site,p) then return false,"camada nao confirmada" end
+  if combatFlag() then
+   burst("Scan local em combate",2)
+   if sitePending(site)==0 then return true end
+   return false,"combate: adiado"
+  end
+  local d=siteDistance(site,p)
+  if d<=22 then
+   burst("ATLAS "..name.." • validando centro",5)
+   return sitePending(site)==0,"mobs/piso nao confirmados"
+  end
+  local goal=Vector3.new(site.x,p.Y,site.z)
+  local ok=pathSegment(goal,nil,12,14,function() return combatFlag() end,site.layer)
+  burst("ATLAS "..name.." • passo "..step,2)
+  if sitePending(site)==0 then return true end
+  if not ok then return false,"rota sem piso/caminho" end
+  local after=pos()
+  if not playerLayer(site,after) then return false,"camada alterada" end
+  if siteDistance(site,after)>=d-3 then return false,"sem progresso de rota" end
+ end
+ return false,"limite de percurso"
+end
 local function scanWorld(w)
- if not worldNeeded(w) then return true end
+ local groups,order={},{}
+ for _,site in ipairs(ATLAS_SITES) do
+  if site.w==w and sitePending(site)>0 then
+   local id=site.tab.."|"..site.wp
+   if not groups[id] then groups[id]={};order[#order+1]=id end
+   groups[id][#groups[id]+1]=site
+  end
+ end
+ if #order==0 then return true end
  if world(pos())~=w and not changeWorld(w) then
   note("Mundo "..w.." nao confirmado. Entre manualmente e rode novamente.");return false
  end
- burst("Entrada "..w,4)
- local rows=readWild()
- if not rows then note("WILD | aba nao confirmada em "..w);return false end
- local visited={}
- for _,k in ipairs(EXPECTED) do
+ burst("Entrada "..w,3)
+ -- Process surface before caves. Group nearby shared spots by their travel point.
+ table.sort(order,function(a,b)
+  local ac=groups[a][1].layer=="CAVE";local bc=groups[b][1].layer=="CAVE"
+  if ac~=bc then return not ac end
+  return a<b
+ end)
+ for _,id in ipairs(order) do
   check()
-  if targets[k] and not mapped(k) then
-   local info=rows[k]
-   if info then
-    note("WILD LISTA | "..k.." | "..info.detail)
-    local wp=norm(info.waypoint)
-    if wp=="ROOTDIRECTORY" then
-     note("ADIADO | "..k.." | ROOT DIRECTORY evitado")
-    else
-     local p=pos()
-     if not (visited[wp] and p and flatDist(p,visited[wp])<170 and math.abs(p.Y-visited[wp].Y)<50) then
-      display("WILD • "..k.." / "..info.waypoint)
-      local ok,why,live=go("WILD",k)
-      visits[#visits+1]="WILD "..k.." | "..(ok and "GO CONFIRMADO" or tostring(why))
-      if ok then
-       visited[wp]=pos()
-       searchWild(k,live or info,w)
-      elseif why=="sem deslocamento confirmado (ja perto ou bloqueado)" then
-       burst(k.." • GO sem confirmacao",3)
-      end
-     else
-      searchWild(k,info,w)
+  local batch=groups[id];local first=batch[1]
+  local remaining={}
+  for _,site in ipairs(batch) do if sitePending(site)>0 then remaining[#remaining+1]=site end end
+  if #remaining>0 then
+   local p=pos();local near=false
+   for _,site in ipairs(remaining) do
+    if playerLayer(site,p) and siteDistance(site,p)<=240 then near=true;break end
+   end
+   local arrived=near
+   if not near then
+    display("ATLAS • "..first.wp)
+    local ok,why=go(first.tab,first.wp)
+    if not ok and why=="GO nao encontrado" and first.layer=="SURFACE" then
+     local fallback={["DRIFTING RUINS"]="ANGEMON",BLACKMIRE="MEGASEADRAMON"}
+     if fallback[first.wp] then ok,why=go("WILD",fallback[first.wp]) end
+    end
+    visits[#visits+1]="ATLAS "..first.wp.." | "..(ok and "GO CONFIRMADO" or tostring(why))
+    p=pos()
+    arrived=ok and playerLayer(first,p)
+    if not arrived and playerLayer(first,p) then
+     for _,site in ipairs(remaining) do if siteDistance(site,p)<=240 then arrived=true;break end end
+    end
+   end
+   if arrived then
+    burst("ATLAS "..first.wp,3)
+    while #remaining>0 do
+     check()
+     p=pos()
+     if not playerLayer(first,p) then break end
+     table.sort(remaining,function(a,b) return siteDistance(a,p)<siteDistance(b,p) end)
+     local site=table.remove(remaining,1)
+     if sitePending(site)>0 then
+      if combatFlag() then requireClear() end
+      local ok,why=visitSite(site)
+      note(string.format("ATLAS_SITE | %s | %d | %d | %s | %d/%d | %s",w,site.x,site.z,table.concat(site.keys,","),#site.keys-sitePending(site),#site.keys,ok and "CONFIRMADO" or tostring(why)))
+      save()
      end
-     save()
     end
    else
-    note("WILD | "..k.." nao listado em "..w)
+    note("ATLAS ADIADO | "..id.." | GO/camada nao confirmada")
    end
   end
  end
@@ -1476,7 +1629,7 @@ local function scanWorld(w)
 end
 local function report()
  local f,n,d,seen=totals()
- local out={"=== SOVEREIGNS SPOT MAPPER V1.8 | INCREMENTAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
+ local out={"=== SOVEREIGNS SPOT MAPPER V1.9 | ATLAS XZ + Y REAL ===",string.format("SEALS=%d/%d | SPOTS=%d | DENSOS_4+=%d | SNAPSHOTS=%d",f,#EXPECTED,n,d,snapshots),"FORMAT=SPOT | DIGIMON | REGIAO | X | Y | Z | VIVOS | RAIO_NECESSARIO | PISO | SEAL/EXTRA","COBERTURA=OBSERVADA; raio de agrupamento estimado 45 studs; RAIO_NECESSARIO e a distancia XZ ao mob mais distante; nao e alcance F confirmado"}
  local lines={}
  for k,byRegion in pairs(spots) do
   for r,list in pairs(byRegion) do
@@ -1490,6 +1643,18 @@ local function report()
  local missing={}
  for _,k in ipairs(EXPECTED) do if not seen[k] then missing[#missing+1]=k end end
  table.sort(missing);out[#out+1]="FALTAM | "..table.concat(missing,", ")
+ local complete,associations=0,0
+ for _,site in ipairs(ATLAS_SITES) do
+  local pending=sitePending(site)
+  if pending==0 then complete=complete+1 end
+  associations=associations+#site.keys-pending
+  if pending>0 then
+   local missingKeys={}
+   for _,k in ipairs(site.keys) do if not siteHasCenter(k,site) then missingKeys[#missingKeys+1]=k end end
+   out[#out+1]=string.format("ATLAS PENDENTE | %s | %d | %d | %s | %s",site.w,site.x,site.z,site.layer,table.concat(missingKeys,","))
+  end
+ end
+ out[#out+1]=string.format("ATLAS | SITES=%d/%d | ASSOCIACOES=%d/78",complete,#ATLAS_SITES,associations)
  for _,title in ipairs(undergroundRoute) do if undergroundDone[title] then out[#out+1]="CHECKPOINT UNDERNET | "..title end end
  for _,v in ipairs(visits) do out[#out+1]="VISITA | "..v end
  for _,v in ipairs(events) do out[#out+1]="INFO | "..v end
@@ -1512,7 +1677,7 @@ end)
 start.Activated:Connect(function()
  if busy then running=false;stopWalk();display("Parando; salvando parcial");return end
  prepareTargets()
- if initialFound>=#EXPECTED then display("Todos os seals mapeados • copie o log");return end
+ if not next(targets) then display("Todos os pontos pendentes validados • copie o log");return end
  busy=true;running=true;streamDisabled=false;start.Text="PARAR SCAN"
  task.spawn(function()
   local ok,err=pcall(function()
@@ -1520,8 +1685,9 @@ start.Activated:Connect(function()
    burst("Buscando somente especies faltantes",4)
    local w=world(pos())
    if w=="DG" then note("Saia da dungeon para mapear os mundos.");return end
-   -- Target the WILD rows in Verdandi, then only missing first-world species.
-   scanWorld("VERDANDI");scanWorld("BASE")
+   -- Reuse calibrated XZ for the original missing species; validate actual Y and groups.
+   if w=="BASE" then scanWorld("BASE");scanWorld("VERDANDI")
+   else scanWorld("VERDANDI");scanWorld("BASE") end
   end)
   stopWalk();running=false;stopCombatMonitor();busy=false;start.Text="INICIAR SCAN"
   if not ok and tostring(err)~="SCAN_CANCELADO" then note(err) end
