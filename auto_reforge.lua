@@ -1,4 +1,4 @@
--- Auto Reforge 0.3 - UI only, equipped Omnimon X pieces.
+-- Auto Reforge 0.4 - UI only, equipped Omnimon X pieces.
 local P=game:GetService("Players").LocalPlayer
 local PG=P:WaitForChild("PlayerGui")
 local env=(getgenv and getgenv()) or _G
@@ -25,7 +25,7 @@ local function mk(class,text,x,y,w,h)
  Instance.new("UICorner",v)
  return v
 end
-local title=mk("TextLabel","REFORGE V0.3 | DAMAGE PERFECT",8,6,274,25)
+local title=mk("TextLabel","REFORGE V0.4 | DAMAGE PERFECT",8,6,274,25)
 title.BackgroundTransparency=1;title.TextColor3=Color3.fromRGB(255,205,70)
 local exit=mk("TextButton","X",282,6,30,25)
 local status=mk("TextLabel","Abra a Forge e inicie",8,35,304,55)
@@ -101,32 +101,64 @@ end
 local function forgeTitle(v)
  return v.ClassName=="TextLabel" and txt(v):find("CINDERFORGE FORGE",1,true)~=nil
 end
-local function forgePanel(p)
+local function hasTitle(p)
  if not p or not vis(p) then return false end
- for _,v in ipairs(p:GetChildren()) do
+ for _,v in ipairs(p:GetDescendants()) do
   if forgeTitle(v) and vis(v) then return true end
  end
  return false
 end
+local function forgePanel(p)
+ if not hasTitle(p) then return false end
+ for _,s in ipairs(slots) do if not slotButton(p,s[1]) then return false end end
+ return true
+end
 local function main()
  if forgePanel(mainCache) then return mainCache end
  mainCache=nil
- local roots,titles=0,0
+ local roots,candidates=0,{}
+ local seen={}
  for _,g in ipairs(PG:GetChildren()) do
   if g.Name=="GearUI" then
    roots=roots+1
+   -- Find both title and equipment buttons even in sibling Frames.
    for _,v in ipairs(g:GetDescendants()) do
-    if forgeTitle(v) then
-     titles=titles+1
-     if forgePanel(v.Parent) then mainCache=v.Parent;return mainCache end
+    if forgeTitle(v) and vis(v) then
+     local p=v.Parent
+     while p and p~=PG do
+      if forgePanel(p) then
+       if not seen[p] then candidates[#candidates+1]=p;seen[p]=true end
+       break
+      end
+      if p==g then break end
+      p=p.Parent
+     end
     end
    end
   end
  end
+ mainCache=unique(candidates)
+ if mainCache then return mainCache end
  if roots==0 then forgeReason="GearUI nao encontrada"
- elseif titles==0 then forgeReason="GearUI encontrada, titulo CINDERFORGE FORGE ausente"
- else forgeReason="Titulo existe, mas nao esta visivel" end
+ elseif #candidates>1 then forgeReason="Mais de uma Forge valida"
+ else forgeReason="Nenhum painel contem titulo e oito slots" end
  return nil
+end
+local function reportRoots()
+ for _,g in ipairs(PG:GetChildren()) do
+  if g.Name=="GearUI" then
+   log("GEARUI | "..g:GetFullName().." | vis="..tostring(vis(g)).." | descendentes="..#g:GetDescendants())
+   for _,v in ipairs(g:GetDescendants()) do
+    local t=txt(v)
+    for _,s in ipairs(slots) do
+     if v.Name==s[1] or t==s[2] then
+      log("  SLOT CANDIDATO | "..v:GetFullName().." | "..v.ClassName.." | vis="..tostring(vis(v)).." | "..t)
+      break
+     end
+    end
+   end
+  end
+ end
 end
 local function reportSlots(panel)
  local found=0
@@ -147,8 +179,13 @@ local function reportSlots(panel)
  return found
 end
 local function modal()
- local m=main();local r=m and m:FindFirstChild("ReforgeBonuses")
- return r and vis(r) and r or nil
+ local m=main()
+ if not m then return nil end
+ local matches={}
+ for _,v in ipairs(m:GetDescendants()) do
+  if v.Name=="ReforgeBonuses" and vis(v) then matches[#matches+1]=v end
+ end
+ return unique(matches)
 end
 local function guard(token)
  if not alive or not running or serial~=token then error("Pausado",0) end
@@ -194,7 +231,7 @@ local function confirm(get,done,token)
 end
 local function need(ok,msg) if not ok then error(msg,0) end end
 local function closeModal(token)
- need(confirm(function() return button(modal(),"X",true) end,function() return modal()==nil end,token),"Janela de bonus nao fechou")
+ need(confirm(function() return button(modal(),"X",true) end,function() return main()~=nil and modal()==nil end,token),"Janela de bonus nao fechou")
 end
 local function cash()
  local m=main();local nums={}
@@ -206,7 +243,7 @@ local function cash()
 end
 local function selectedSlot(s)
  local m=main()
- for _,v in ipairs(labels(m,true)) do
+ for _,v in ipairs(labels(m,false)) do
   if txt(v):match("^"..s[2].."%s*%-%s*%d+ PIECES$") then return true end
  end
 end
@@ -221,7 +258,7 @@ end
 local function wornRow(s)
  if not selectedSlot(s) or not equipped(s) then return nil end
  local m=main();local matches={}
- for _,scroll in ipairs(m:GetChildren()) do
+ for _,scroll in ipairs(m:GetDescendants()) do
   if scroll:IsA("ScrollingFrame") and vis(scroll) then
    for _,row in ipairs(scroll:GetChildren()) do
     if isButton(row) and vis(row) then
@@ -249,7 +286,7 @@ local function detail(s)
  local row=wornRow(s)
  if not row then return nil end
  local m=main()
- for _,v in ipairs(m:GetChildren()) do
+ for _,v in ipairs(m:GetDescendants()) do
   if v:IsA("Frame") and vis(v) and button(v,"TAKE OFF",true) and button(v,"REFORGE",true) then
    local title,bonus
    for _,l in ipairs(labels(v,true)) do
@@ -272,7 +309,7 @@ local function selectPiece(s,token)
  return detail(s)
 end
 local function openModal(token)
- need(confirm(function() return button(main(),"REFORGE BONUSES",true) end,modal,token),"REFORGE BONUSES nao abriu")
+ need(confirm(function() return button(main(),"REFORGE BONUSES",false) end,modal,token),"REFORGE BONUSES nao abriu")
 end
 -- A cell must be on the exact DAMAGE row and the gold PERFECT column.
 -- Every row has five value TextLabels with nested TextButtons.
@@ -366,14 +403,17 @@ local function run(token)
  local keep=tonumber((reserve.Text:gsub(",","")))
  need(keep and keep>=0,"Reserva invalida")
  local panel=main()
+ if not panel then reportRoots() end
  need(panel,"Forge nao confirmada | "..forgeReason)
  log("FORGE OK | "..panel:GetFullName())
- closeModal(token)
- need(reportSlots(panel)==#slots,"Slots nao confirmados; copie o log")
  if paidPending then
   need(waitFor(function() return receipt(paidPending) end,40,token),"Lote anterior pendente. Confira o resultado na Forge.")
   paidPending=nil
  end
+ closeModal(token)
+ panel=waitFor(main,3,token)
+ need(panel,"Forge nao confirmou apos fechar bonus")
+ need(reportSlots(panel)==#slots,"Slots nao confirmados; copie o log")
  local initial=cash()
  need(initial,"Bits nao confirmados")
  local complete=0
